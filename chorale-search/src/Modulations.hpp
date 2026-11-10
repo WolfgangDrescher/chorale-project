@@ -25,7 +25,8 @@ std::map<std::string, std::vector<Modulation>> readModulations(const std::filesy
 
 // Writes `mods` into `infile` as key designations (*G:, *e: ...) on every kern spine, in place.
 // A modulation the score has no matching position for is reported on stderr, prefixed with
-// `choraleId`, and skipped -- one bad annotation shouldn't cost the whole score.
+// `choraleId`, and skipped -- one bad annotation shouldn't cost the whole score. A key the score is
+// already in is not written again, so "G", "G" stands for a single key change.
 //
 // The file is left re-parsed, so callers can hand it straight to further analysis: an inserted
 // line only joins the file's spine structure once its text has been read back in.

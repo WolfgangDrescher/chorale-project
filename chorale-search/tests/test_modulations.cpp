@@ -90,3 +90,14 @@ TEST_CASE(undefined_key_is_written_as_the_undefined_key_of_humdrum) {
     out << infile;
     CHECK_EQ(out.str(), lines({"**kern", "*k[]", "*C:", "=1", "4c", "*?:", "4d", "*-"}));
 }
+
+TEST_CASE(key_the_score_is_already_in_is_not_written_again) {
+    hum::HumdrumFile infile;
+    REQUIRE(infile.readString(lines({"**kern", "*k[]", "=1", "4c", "4d", "4e", "*-"})));
+    applyModulations(infile, "test",
+                     {Modulation{"1/1", 1, hum::HumNum(1), "C"}, Modulation{"1/2", 1, hum::HumNum(2), "C"},
+                      Modulation{"1/3", 1, hum::HumNum(3), "a"}});
+    std::stringstream out;
+    out << infile;
+    CHECK_EQ(out.str(), lines({"**kern", "*k[]", "*C:", "=1", "4c", "4d", "*a:", "4e", "*-"}));
+}

@@ -108,12 +108,13 @@ void applyInitialModulation(hum::HumdrumFile& infile, const std::set<int>& track
     }
 }
 
-void applyModulation(hum::HumdrumFile& infile, const std::set<int>& tracks, const std::string& choraleId, const Modulation& mod) {
+// Whether the modulation could be placed.
+bool applyModulation(hum::HumdrumFile& infile, const std::set<int>& tracks, const std::string& choraleId, const Modulation& mod) {
     hum::HumNum timestamp = findTimestamp(infile, mod.measure, mod.beat);
     if (timestamp.isNegative()) {
         std::cerr << choraleId << ": no note found at " << mod.pos << ", skipping modulation to " << mod.key
                   << "\n";
-        return;
+        return false;
     }
     // insertNullInterpretationLineAbove() would walk back past a barline that
     // shares the same timestamp (e.g. a modulation on beat 1), landing the new
@@ -122,6 +123,7 @@ void applyModulation(hum::HumdrumFile& infile, const std::set<int>& tracks, cons
     // it lands right above the data line but below any preceding barline.
     hum::HLp newLine = infile.insertNullInterpretationLine(timestamp);
     setKeyOnLine(newLine, tracks, mod.key);
+    return true;
 }
 
 } // namespace
@@ -157,9 +159,11 @@ void applyModulations(hum::HumdrumFile& infile, const std::string& choraleId, co
     }
     if (initial) applyInitialModulation(infile, tracks, choraleId, *initial);
 
+    std::string currentKey = initial ? initial->key : "";
     for (const auto& mod : mods) {
         if (initial && mod.pos == initial->pos) continue;
-        applyModulation(infile, tracks, choraleId, mod);
+        if (mod.key == currentKey) continue;
+        if (applyModulation(infile, tracks, choraleId, mod)) currentKey = mod.key;
     }
 
     // See the header: the inserted lines are text-only until this round trip, which is what
