@@ -154,7 +154,9 @@ ChoraleInfo HumdrumChorale::collectInfo() const {
             if (pendingKeyChange) {
                 pendingKeyChange->line = token->getLineNumber();
                 pendingKeyChange->durationFromStart = token->getDurationFromStart().getFloat();
-                info.keyChanges.push_back(*pendingKeyChange);
+                if (info.keyChanges.empty() || info.keyChanges.back().keyContext != pendingKeyChange->keyContext) {
+                    info.keyChanges.push_back(*pendingKeyChange);
+                }
                 pendingKeyChange.reset();
             }
         }

@@ -16,6 +16,8 @@ struct KeyContext {
     std::string mode;
     // The degree of the tonic in the key of the first note, as **deg writes it: E minor in G major is "6".
     std::string keyDeg;
+
+    bool operator==(const KeyContext&) const = default;
 };
 
 // The degree of `tonic` in `referenceKey` with `referenceMode`, as **deg writes it ("6", "3-").

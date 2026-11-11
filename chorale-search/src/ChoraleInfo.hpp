@@ -50,7 +50,8 @@ struct ChoraleInfo {
     // annotated key of the first note. keyDeg is that in the first of keyChanges.
     std::optional<KeyContext> cantusFirmus;
 
-    // Of key designations in a row only the last counts, e.g. *a: below the source's *e:phr.
+    // Of key designations in a row only the last counts, e.g. *a: below the source's *e:phr. A key the score
+    // is already in is no change.
     std::vector<KeyChange> keyChanges;
 };
 

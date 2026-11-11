@@ -237,6 +237,15 @@ TEST_CASE(collect_info_reads_an_undefined_key) {
     CHECK_EQ(changes[2].keyContext.keyDeg, std::string("5"));
 }
 
+TEST_CASE(collect_info_reads_a_repeated_key_as_no_change) {
+    std::istringstream score("**kern\n*G:\n4g\n*G:\n4a\n*?:\n4b\n*?:\n4c\n*-\n");
+    const std::vector<choralesearch::KeyChange> changes = HumdrumChorale(score, "repeated", false).collectInfo().keyChanges;
+    REQUIRE(changes.size() == 2u);
+    CHECK_EQ(changes[0].keyContext.key, std::string("G"));
+    CHECK_EQ(changes[1].keyContext.key, std::string("?"));
+    CHECK_EQ(changes[1].line, 7);
+}
+
 TEST_CASE(collect_info_has_no_key_and_no_measures_where_the_score_states_none) {
     std::istringstream score("**kern\n4c\n4d\n*-\n");
     choralesearch::ChoraleInfo info = HumdrumChorale(score, "bare", false).collectInfo();
