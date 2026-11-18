@@ -378,6 +378,40 @@ void validateRequestRepeats(const std::vector<PatternPosition>& pattern, bool no
     }
 }
 
+// "key, duration, fermata": the keys a key region can be asked, for an error message.
+std::string joinedKeyRegionPatternKeys() {
+    std::string joined;
+    for (const PatternKey& patternKey : patternKeys()) {
+        if (patternKey.describesKeyRegion) joined += (joined.empty() ? "" : ", ") + patternKey.name;
+    }
+    return joined;
+}
+
+// Driven by key, a position asks only what a key region has.
+void validateKeyRegionKeys(const std::vector<PatternPosition>& pattern, const std::string& feature, const std::string& context,
+                           const std::string& path = "pattern") {
+    if (feature != kKeyKey) return;
+    for (std::size_t position = 0; position < pattern.size(); ++position) {
+        const std::string at = path + "[" + std::to_string(position) + "]";
+        validateKeyRegionKeys(pattern[position].subPattern, feature, context, at + "[" + kSubPatternKey + "]");
+        const std::string where = "'" + at + "' in " + context;
+        for (const auto& [rawKey, values] : pattern[position].keys) {
+            if (rawKey == kPositionNameKey) continue;
+            if (isOtherVoiceKey(rawKey)) {
+                throw std::invalid_argument(where + " is driven by key and cannot ask another voice");
+            }
+            if (!isKeyRegionPatternKey(rawKey)) {
+                throw std::invalid_argument(where + " is driven by key and cannot ask '" + rawKey + "' (only " +
+                                            joinedKeyRegionPatternKeys() + ")");
+            }
+            const bool voiceReference = std::any_of(values.begin(), values.end(), [](const PatternValue& v) { return v.isVoiceReference(); });
+            if (voiceReference) {
+                throw std::invalid_argument(where + " is driven by key and cannot refer to a voice");
+            }
+        }
+    }
+}
+
 // Fields shared by Query and SimultaneousGroup, parsed once for both. Assignment works
 // whether target's members are plain values (Query) or std::optional (SimultaneousGroup,
 // nullopt = inherit from the top-level query -- see Query.hpp).
@@ -464,6 +498,7 @@ void parseSearchRequestFields(const nlohmann::json& j, T& target, const std::str
         }
     }
     validatePairSearchedKeys(target.pattern, pairSet, context);
+    validateKeyRegionKeys(target.pattern, target.feature, context);
 
     if (j.contains("mintStartAtPreviousToken")) {
         if (!j["mintStartAtPreviousToken"].is_boolean()) {
@@ -521,8 +556,8 @@ void parseSearchRequestFields(const nlohmann::json& j, T& target, const std::str
 
     if (j.contains("regolaTags")) target.regolaTags = regolaTagsFromJson(j["regolaTags"], context);
 
-    // A word or a syllable is matched with all its notes, so these options would do nothing.
-    if (isLyricsDrivingFeature(target.feature)) {
+    // A word, a syllable or a key region is matched as a whole, so these options would do nothing.
+    if (isLyricsDrivingFeature(target.feature) || target.feature == kKeyKey) {
         for (const char* option : {"mintStartAtPreviousToken", "durationAllowSplitNotes", "durationAllowMergedNotes",
                                    "metweightSkipUnclassified"}) {
             if (j.value(option, false)) {

@@ -316,8 +316,8 @@ export const patternPositionSchema = {
 export const searchRequestFieldSchemas = {
     feature: {
         type: 'string',
-        enum: ['kern', 'deg', 'mint', 'fb', 'metweight', 'word', 'syl', 'hint-12', 'hint-13', 'hint-14', 'hint-23', 'hint-24', 'hint-34'],
-        description: 'The driving feature: which analysis spine the search walks through. A hint-<pair> names a specific pair of voices (lower voice number first). word and syl walk the words or the syllables the soprano sings, so a match spans the notes of a word.',
+        enum: ['kern', 'deg', 'mint', 'fb', 'metweight', 'word', 'syl', 'key', 'hint-12', 'hint-13', 'hint-14', 'hint-23', 'hint-24', 'hint-34'],
+        description: 'The driving feature: which analysis spine the search walks through. A hint-<pair> names a specific pair of voices (lower voice number first). word and syl walk the words or the syllables the soprano sings, so a match spans the notes of a word. key walks the key regions, the passages from one key change to the next.',
         suggestSortText: '0',
     },
     voices: {
@@ -417,19 +417,19 @@ export const searchRequestFieldSchemas = {
     },
 };
 
-// The backend rejects these options for word and syl, which are matched with all their notes.
-const noteOptionsNotForWordOrSyl = [
+// The backend rejects these options for word, syl and key, which are matched as a whole.
+const noteOptionsNotForWordSylOrKey = [
     {
         if: {
             required: ['feature'],
-            properties: { feature: { enum: ['word', 'syl'] } },
+            properties: { feature: { enum: ['word', 'syl', 'key'] } },
         },
         then: {
             properties: {
-                mintStartAtPreviousToken: { const: false, description: 'mintStartAtPreviousToken cannot be true when feature is "word" or "syl".' },
-                durationAllowSplitNotes: { const: false, description: 'durationAllowSplitNotes cannot be true when feature is "word" or "syl".' },
-                durationAllowMergedNotes: { const: false, description: 'durationAllowMergedNotes cannot be true when feature is "word" or "syl".' },
-                metweightSkipUnclassified: { const: false, description: 'metweightSkipUnclassified cannot be true when feature is "word" or "syl".' },
+                mintStartAtPreviousToken: { const: false, description: 'mintStartAtPreviousToken cannot be true when feature is "word", "syl" or "key".' },
+                durationAllowSplitNotes: { const: false, description: 'durationAllowSplitNotes cannot be true when feature is "word", "syl" or "key".' },
+                durationAllowMergedNotes: { const: false, description: 'durationAllowMergedNotes cannot be true when feature is "word", "syl" or "key".' },
+                metweightSkipUnclassified: { const: false, description: 'metweightSkipUnclassified cannot be true when feature is "word", "syl" or "key".' },
             },
         },
     },
@@ -503,7 +503,7 @@ export const singleQuerySchema = {
     title: 'Chorale Search Query',
     required: ['feature', 'pattern'],
     additionalProperties: false,
-    allOf: noteOptionsNotForWordOrSyl,
+    allOf: noteOptionsNotForWordSylOrKey,
     properties: {
         id: {
             type: 'string',
@@ -538,7 +538,7 @@ export const singleQuerySchema = {
                 type: 'object',
                 required: ['feature', 'pattern'],
                 additionalProperties: false,
-                allOf: noteOptionsNotForWordOrSyl,
+                allOf: noteOptionsNotForWordSylOrKey,
                 properties: searchRequestFieldSchemas,
             },
         },

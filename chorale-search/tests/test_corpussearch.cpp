@@ -106,6 +106,22 @@ TEST_CASE(run_one_populates_result_fields_from_a_real_match) {
     CHECK_EQ(r.endPosition, std::string("7"));
 }
 
+TEST_CASE(run_one_driven_by_key_finds_each_region_once_over_all_voices) {
+    HumdrumChorale chorale(FIXTURE_CHORALE("chor001"));
+    CorpusSearch search(chorale.path());
+    Query q{
+        .feature = "key",
+        .voices = "bass",
+        .pattern = {PatternPosition{.keys = {{"keyChange", {"true"}}}}},
+    };
+    auto results = search.runOne(chorale, q);
+
+    REQUIRE(results.size() == 3u);
+    CHECK_EQ(results[0].voice, std::size_t{4});
+    CHECK_EQ(results[0].startPosition, std::string("30"));
+    CHECK_EQ(results[0].linkedSections.size(), std::size_t{4});
+}
+
 TEST_CASE(run_reports_progress_once_per_chorale_file) {
     auto fixturesDir = std::filesystem::path(FIXTURE_CHORALE("chor029")).parent_path();
     std::size_t files = 0;

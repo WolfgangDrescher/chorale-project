@@ -68,6 +68,7 @@ struct PatternKey {
     // For a note written as repeated notes (durationAllowSplitNotes): true checks the key at every repetition, as
     // for the harmony; false only at the first, as each repetition has its own rhythm, step and syllable.
     bool everyOnset = false;
+    bool describesKeyRegion = false; // a query driven by key can ask a key region for it
     ValueSpec valueSpec;
     std::vector<PatternKeyPart> parts = {};
 };

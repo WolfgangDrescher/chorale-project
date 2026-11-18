@@ -54,7 +54,7 @@ TEST_CASE(is_known_query_key_rejects_unknown_fields) {
 
 TEST_CASE(driving_feature_names_lists_exactly_the_known_spines) {
     std::vector<std::string> expected = {
-        "kern", "deg", "mint", "fb", "metweight", "word", "syl", "hint-12", "hint-13", "hint-14", "hint-23", "hint-24", "hint-34",
+        "kern", "deg", "mint", "fb", "metweight", "word", "syl", "key", "hint-12", "hint-13", "hint-14", "hint-23", "hint-24", "hint-34",
     };
     CHECK_EQ(drivingFeatureNames(), expected);
 }

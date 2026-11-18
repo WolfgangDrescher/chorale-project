@@ -79,6 +79,50 @@ void HumdrumChorale::prepare(bool withComputedSpines) {
         if (m_infile[i].isData()) beforeFirstNote = false;
         m_keyContextByLine[i] = current;
     }
+
+    const std::vector<hum::HumNum> endings = phraseEndings();
+    m_keyRegions = buildKeyRegions(endings, false);
+    m_keyRegionsByPhrase = buildKeyRegions(endings, true);
+}
+
+namespace {
+
+void markPhraseBoundaries(KeyRegion& region, const std::vector<hum::HumNum>& phraseEndings) {
+    hum::HumNum phraseStart(0);
+    for (const hum::HumNum& phraseEnd : phraseEndings) {
+        if (region.startPosition <= phraseStart && phraseStart < region.endPosition) region.containsPhraseStart = true;
+        if (region.startPosition < phraseEnd && phraseEnd <= region.endPosition) region.containsPhraseEnd = true;
+        phraseStart = phraseEnd;
+    }
+}
+
+} // namespace
+
+std::vector<KeyRegion> HumdrumChorale::buildKeyRegions(const std::vector<hum::HumNum>& phraseEndings, bool splitAtPhrases) {
+    std::vector<KeyRegion> regions;
+    std::size_t nextPhraseEnding = 0;
+    for (int i = 0; i < m_infile.getLineCount(); ++i) {
+        if (!m_infile[i].isData()) continue;
+        const hum::HumNum position = m_infile[i].getDurationFromStart();
+        bool phraseStarts = false;
+        for (; nextPhraseEnding < phraseEndings.size() && phraseEndings[nextPhraseEnding] <= position; ++nextPhraseEnding) {
+            phraseStarts = true;
+        }
+        const bool keyChanges = !regions.empty() && m_keyContextByLine[regions.back().lastLineNumber - 1] != m_keyContextByLine[i];
+        if (regions.empty() || keyChanges || (splitAtPhrases && phraseStarts)) {
+            if (!regions.empty()) regions.back().endPosition = position;
+            regions.push_back({.firstLineNumber = i + 1, .startPosition = position});
+        }
+        regions.back().lastLineNumber = i + 1;
+    }
+    if (regions.empty()) return regions;
+    regions.back().endPosition = m_infile.getScoreDuration();
+    for (KeyRegion& region : regions) markPhraseBoundaries(region, phraseEndings);
+    return regions;
+}
+
+const std::vector<KeyRegion>& HumdrumChorale::keyRegions(bool splitAtPhrases) const {
+    return splitAtPhrases ? m_keyRegionsByPhrase : m_keyRegions;
 }
 
 std::vector<std::string> HumdrumChorale::availableFeatures() const {
@@ -95,6 +139,7 @@ std::vector<std::string> HumdrumChorale::availableFeatures() const {
 
 bool HumdrumChorale::hasFeature(const std::string& name) const {
     if (isLyricsDrivingFeature(name)) return verseCount() > 0;
+    if (name == "key") return !m_keyRegions.empty();
     return m_spinesByFeature.count(name) > 0;
 }
 

@@ -246,6 +246,51 @@ TEST_CASE(collect_info_reads_a_repeated_key_as_no_change) {
     CHECK_EQ(changes[1].line, 7);
 }
 
+TEST_CASE(key_regions_run_from_one_key_change_to_the_next) {
+    // Phrases end at 2, 4 and 6: G major up to 2 (line 3), E minor up to 3 (line 6), G major again to the end (line 8).
+    std::istringstream score("**kern\n*G:\n4g\n4a;\n*e:\n4b\n*G:\n4c;\n4d\n4e;\n*-\n");
+    HumdrumChorale chorale(score, "return", false);
+    const std::vector<choralesearch::KeyRegion>& regions = chorale.keyRegions();
+    REQUIRE(regions.size() == 3u);
+    CHECK_EQ(regions[0].firstLineNumber, 3);
+    CHECK_EQ(regions[0].lastLineNumber, 4);
+    CHECK_EQ(chorale.keyContextAtLine(regions[1].firstLineNumber)->key, std::string("e"));
+    CHECK_EQ(regions[1].startPosition, hum::HumNum(2));
+    CHECK_EQ(regions[1].endPosition, hum::HumNum(3));
+    CHECK_EQ(regions[2].endPosition, hum::HumNum(6));
+}
+
+TEST_CASE(key_regions_know_whether_a_phrase_starts_or_ends_in_them) {
+    // Phrases end at 2, 4 and 6: G major up to 2 (line 3), E minor up to 3 (line 6), G major again to the end (line 8).
+    std::istringstream score("**kern\n*G:\n4g\n4a;\n*e:\n4b\n*G:\n4c;\n4d\n4e;\n*-\n");
+    HumdrumChorale chorale(score, "return", false);
+    const std::vector<choralesearch::KeyRegion>& regions = chorale.keyRegions();
+    REQUIRE(regions.size() == 3u);
+    CHECK(regions[0].containsPhraseStart);
+    CHECK(regions[0].containsPhraseEnd);
+    CHECK(regions[1].containsPhraseStart);
+    CHECK(!regions[1].containsPhraseEnd);
+    CHECK(regions[2].containsPhraseEnd);
+}
+
+TEST_CASE(key_regions_split_at_the_phrases_start_one_with_every_phrase) {
+    // Phrases end at 2, 4 and 6: G major up to 2 (line 3), E minor up to 3 (line 6), G major again to the end (line 8).
+    std::istringstream score("**kern\n*G:\n4g\n4a;\n*e:\n4b\n*G:\n4c;\n4d\n4e;\n*-\n");
+    HumdrumChorale chorale(score, "return", false);
+    const std::vector<choralesearch::KeyRegion>& regions = chorale.keyRegions(true);
+    REQUIRE(regions.size() == 4u);
+    CHECK_EQ(regions[2].lastLineNumber, 8);
+    CHECK_EQ(regions[3].firstLineNumber, 9);
+}
+
+TEST_CASE(key_regions_merge_a_repeated_key_and_an_undefined_one) {
+    std::istringstream score("**kern\n*G:\n4g\n*G:\n4a\n*?:\n4b\n*?:\n4c\n*-\n");
+    HumdrumChorale chorale(score, "repeated", false);
+    const std::vector<choralesearch::KeyRegion>& regions = chorale.keyRegions();
+    REQUIRE(regions.size() == 2u);
+    CHECK_EQ(regions[1].firstLineNumber, 7);
+}
+
 TEST_CASE(collect_info_has_no_key_and_no_measures_where_the_score_states_none) {
     std::istringstream score("**kern\n4c\n4d\n*-\n");
     choralesearch::ChoraleInfo info = HumdrumChorale(score, "bare", false).collectInfo();

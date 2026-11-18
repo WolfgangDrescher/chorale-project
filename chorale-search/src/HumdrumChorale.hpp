@@ -14,6 +14,16 @@
 
 namespace choralesearch {
 
+// A passage in one key, from the first data line the key takes effect on to the last one before the next.
+struct KeyRegion {
+    int firstLineNumber = 0; // data lines
+    int lastLineNumber = 0;
+    hum::HumNum startPosition;
+    hum::HumNum endPosition; // where the next region starts, or the end of the score
+    bool containsPhraseStart = false;
+    bool containsPhraseEnd = false;
+};
+
 class HumdrumChorale {
 public:
     // Adds the computed spines where the file lacks them; with `withComputedSpines` false reads it as is.
@@ -54,6 +64,9 @@ public:
     // The same, but where the voice holds its note, the token of that note.
     hum::HTp soundingTokenAtLine(const std::string& feature, std::size_t voice, int lineNumber) const;
 
+    // The field of the spine on `lineNumber`, a null token included.
+    hum::HTp fieldAtLine(const std::string& feature, std::size_t voice, int lineNumber) const;
+
     // The key of the last key designation above `lineNumber` (1-indexed), nullptr before the first. keyDeg is
     // reckoned from the key of the first note.
     const KeyContext* keyContextAtLine(int lineNumber) const;
@@ -61,18 +74,23 @@ public:
     // The regola with the chords of `tags`, worked out once for each list of tags.
     const RegolaAnalysis& regolaAnalysis(const std::vector<std::string>& tags) const;
 
+    // The passages in one key, in order. Split at the phrases, every phrase starts a region of its own.
+    const std::vector<KeyRegion>& keyRegions(bool splitAtPhrases = false) const;
+
 private:
     // What both constructors do once the file is parsed: add the computed spines, then note
     // down which spine answers to which feature name.
     void prepare(bool withComputedSpines);
-    // The field of the spine on `lineNumber`, a null token included.
-    hum::HTp fieldAtLine(const std::string& feature, std::size_t voice, int lineNumber) const;
+
+    std::vector<KeyRegion> buildKeyRegions(const std::vector<hum::HumNum>& phraseEndings, bool splitAtPhrases);
 
     std::string m_path;
     std::string m_id;
     hum::HumdrumFile m_infile;
     std::map<std::string, std::vector<hum::HTp>> m_spinesByFeature;
     std::vector<std::optional<KeyContext>> m_keyContextByLine;
+    std::vector<KeyRegion> m_keyRegions;
+    std::vector<KeyRegion> m_keyRegionsByPhrase;
     ChoraleLyrics m_lyrics;
     mutable std::map<std::vector<std::string>, RegolaAnalysis> m_regolaAnalysesByTags;
 };

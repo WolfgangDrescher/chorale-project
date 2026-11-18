@@ -66,6 +66,16 @@ TEST_CASE(query_from_json_reads_the_key_a_note_is_in) {
     CHECK_THROWS(queryFromJson(json::parse(R"({"feature":"mode","pattern":[{"mode":"minor"}]})")));
 }
 
+TEST_CASE(query_from_json_reads_a_pattern_driven_by_key) {
+    Query q = queryFromJson(json::parse(
+        R"({"feature":"key","pattern":[{"keyChange":true,"duration":{"operator":"gt","value":"1"},"fermata":true}]})"));
+    CHECK_EQ(q.pattern[0].keys.at("keyChange"), (std::vector<PatternValue>{"true"}));
+    CHECK(q.pattern[0].keys.at("duration")[0].hasComparisonOperator());
+    CHECK_THROWS(queryFromJson(json::parse(R"({"feature":"key","pattern":[{"deg":"1"}]})")));
+    CHECK_THROWS(queryFromJson(json::parse(R"({"feature":"key","pattern":[{"duration":"@2"}]})")));
+    CHECK_THROWS(queryFromJson(json::parse(R"({"feature":"key","pattern":[{"key":"*"}],"metweightSkipUnclassified":true})")));
+}
+
 TEST_CASE(query_from_json_adds_every_position_to_each_position_without_the_key) {
     Query q = queryFromJson(json::parse(R"({
         "feature": "deg",

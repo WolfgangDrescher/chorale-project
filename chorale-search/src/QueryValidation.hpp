@@ -31,6 +31,10 @@ bool isLyricsDrivingFeature(const std::string& feature);
 // negation, same as isKnownPatternKey.
 bool isLyricsPatternKey(const std::string& key);
 
+// True if a position of a query driven by key can ask `key` of a key region, see PatternKey::describesKeyRegion. `key`
+// may carry a leading '!' negation.
+bool isKeyRegionPatternKey(const std::string& key);
+
 // True if `feature` names a set of voice pairs with at least one pair in it, "hint-**" (every pair), "hint-*4" (the
 // pairs with the soprano above) or "hint-1*" (with the bass below), see expandHintPairKey: each digit is a voice or
 // "*", with at least one "*". A query can be driven by it, it is then searched pair by pair (see Query::feature).

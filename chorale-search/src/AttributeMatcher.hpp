@@ -118,6 +118,7 @@ public:
         hum::HTp lastToken = nullptr;    // the last note of a word or a syllable on several, else the token itself
         VerseSet verses = VerseSet::all(); // driven by word or syl, the verses with this word or syllable here
         bool keyChange = false;            // the onset before it in the walk is in another key
+        const KeyRegion* keyRegion = nullptr; // driven by key, the region
     };
 
     // The driving spine's onsets in order, with ornaments already folded away when
@@ -125,6 +126,7 @@ public:
     // **metweight is unclassified regardless of where they fall), and neither is a voice's very
     // first onset -- there is no note in front of it whose duration it could belong to. Driven by
     // word or syl, the words or syllables of every verse of the soprano, each span once; another voice has none.
+    // Driven by key, the key regions, read in the soprano.
     std::vector<Onset> buildOnsets(const HumdrumChorale& chorale, std::size_t voice) const;
 
     // What a position of the pattern was matched on, for the position references that read it: a copy of the
@@ -237,6 +239,9 @@ private:
     std::vector<Onset> onsetsOfDrivingFeature(const HumdrumChorale& chorale, std::size_t voice) const;
 
     bool isDrivenByLyrics() const { return m_drivingFeatureId == PatternKeyId::Word || m_drivingFeatureId == PatternKeyId::Syl; }
+    bool isDrivenByKey() const { return m_drivingFeatureId == PatternKeyId::Key; }
+    // Throws for a key a pattern driven by key cannot ask.
+    void validateKeyRegionKeys(const std::vector<PatternPosition>& pattern) const;
 
     std::string m_drivingFeature;
     std::optional<PatternKeyId> m_drivingFeatureId; // nullopt for an unknown feature

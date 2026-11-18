@@ -257,6 +257,14 @@ std::vector<PatternKey> buildPatternKeys() {
             .valueSpec = {.positionReference = true, .isValidValue = isValidLyricsText},
         },
         {
+            .id = Id::Key,
+            .name = kKeyKey,
+            .driving = true,
+            .everyOnset = true,
+            .describesKeyRegion = true,
+            .valueSpec = {.positionReference = true, .isValidValue = isValidKeyValue},
+        },
+        {
             .id = Id::HintPair,
             .name = "hint-<pair>",
             .coversQueryKey = isHintPairFeature,
@@ -268,6 +276,7 @@ std::vector<PatternKey> buildPatternKeys() {
         {
             .id = Id::Duration,
             .name = kDurationKey,
+            .describesKeyRegion = true,
             .valueSpec = {
                 .comparable = true, .voiceReference = true, .positionReference = true,
                 .isValidValue = isValidDurationValue, .isValidComparisonValue = isValidDurationValue,
@@ -276,34 +285,33 @@ std::vector<PatternKey> buildPatternKeys() {
         {
             .id = Id::Fermata,
             .name = kFermataKey,
+            .describesKeyRegion = true,
             .valueSpec = {.positionReference = true, .isValidValue = isValidBooleanValue},
         },
         {
             .id = Id::Phrase,
             .name = kPhraseKey,
+            .describesKeyRegion = true,
             .valueSpec = {.isValidValue = isValidPhraseValue},
         },
         {
             .id = Id::Mode,
             .name = kModeKey,
             .everyOnset = true,
+            .describesKeyRegion = true,
             .valueSpec = {.positionReference = true, .isValidValue = isValidModeValue},
-        },
-        {
-            .id = Id::Key,
-            .name = kKeyKey,
-            .everyOnset = true,
-            .valueSpec = {.positionReference = true, .isValidValue = isValidKeyValue},
         },
         {
             .id = Id::KeyDeg,
             .name = kKeyDegKey,
             .everyOnset = true,
+            .describesKeyRegion = true,
             .valueSpec = {.positionReference = true, .isValidValue = isValidKeyDegValue},
         },
         {
             .id = Id::KeyChange,
             .name = kKeyChangeKey,
+            .describesKeyRegion = true,
             .valueSpec = {.positionReference = true, .isValidValue = isValidBooleanValue},
         },
         {

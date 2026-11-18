@@ -92,7 +92,7 @@ TEST_CASE(find_pattern_key_finds_the_hint_keys_a_placeholder_covers) {
 }
 
 TEST_CASE(the_driving_features_are_the_driving_keys_with_the_pairs_spelled_out) {
-    CHECK_EQ(drivingFeatureNames(), (std::vector<std::string>{"kern", "deg", "mint", "fb", "metweight", "word", "syl",
+    CHECK_EQ(drivingFeatureNames(), (std::vector<std::string>{"kern", "deg", "mint", "fb", "metweight", "word", "syl", "key",
                                                               "hint-12", "hint-13", "hint-14", "hint-23", "hint-24", "hint-34"}));
 }
 

@@ -2450,6 +2450,76 @@ TEST_CASE(matcher_refuses_a_position_reference_it_cannot_read) {
                         PatternPosition{.keys = {{"mint.direction", {{ComparisonOperator::GreaterThan, "#1"}}}}}})); // no size
 }
 
+TEST_CASE(matcher_driven_by_key_walks_the_key_regions) {
+    // Phrases end at 2, 4 and 6: G major up to 2 (line 3), E minor up to 3 (line 6), G major again to the end (line 8).
+    std::istringstream score("**kern\n*G:\n4g\n4a;\n*e:\n4b\n*G:\n4c;\n4d\n4e;\n*-\n");
+    HumdrumChorale chorale(score, "return", false);
+    auto regionsMatching = [&](const AttributeMap& keys) {
+        std::vector<std::size_t> lines;
+        for (const auto& m : AttributeMatcher("key", {{.keys = keys}}).findAll(chorale, 1)) lines.push_back(m.startLineNumber);
+        return lines;
+    };
+    using Lines = std::vector<std::size_t>;
+    CHECK_EQ(regionsMatching({{"key", {"*"}}}), (Lines{3, 6, 8}));
+    CHECK_EQ(regionsMatching({{"keyDeg", {"6"}}}), (Lines{6}));
+    CHECK_EQ(regionsMatching({{"keyChange", {"true"}}}), (Lines{6, 8}));
+
+    auto matches = AttributeMatcher("key", {{.keys = {{"key", {"G"}}}}, {.keys = {{"key", {"e"}}}}, {.keys = {{"key", {"G"}}}}}).findAll(chorale, 1);
+    REQUIRE(matches.size() == 1u);
+    CHECK_EQ(matches[0].startLineNumber, std::size_t{3});
+    CHECK_EQ(matches[0].endLineNumber, std::size_t{10});
+}
+
+TEST_CASE(matcher_driven_by_key_asks_the_region_for_its_length_and_its_phrases) {
+    // Phrases end at 2, 4 and 6: G major up to 2 (line 3), E minor up to 3 (line 6), G major again to the end (line 8).
+    std::istringstream score("**kern\n*G:\n4g\n4a;\n*e:\n4b\n*G:\n4c;\n4d\n4e;\n*-\n");
+    HumdrumChorale chorale(score, "return", false);
+    auto regionsMatching = [&](const AttributeMap& keys) {
+        std::vector<std::size_t> lines;
+        for (const auto& m : AttributeMatcher("key", {{.keys = keys}}).findAll(chorale, 1)) lines.push_back(m.startLineNumber);
+        return lines;
+    };
+    using Lines = std::vector<std::size_t>;
+    CHECK_EQ(regionsMatching({{"duration", {"4"}}}), (Lines{6}));
+    CHECK_EQ(regionsMatching({{"duration", {PatternValue(ComparisonOperator::GreaterThan, "4")}}}), (Lines{3, 8}));
+    CHECK_EQ(regionsMatching({{"fermata", {"false"}}}), (Lines{6}));
+    CHECK_EQ(regionsMatching({{"phrase", {"choraleStart"}}}), (Lines{3}));
+    CHECK_EQ(regionsMatching({{"phrase", {"choraleEnd"}}}), (Lines{8}));
+    CHECK_EQ(regionsMatching({{"!phrase", {"end"}}}), (Lines{6}));
+}
+
+TEST_CASE(matcher_driven_by_key_reads_the_regions_once_in_the_soprano) {
+    std::istringstream score("**kern\t**kern\n*G:\t*G:\n4G\t4g\n*D:\t*D:\n4D\t4a\n*-\t*-\n");
+    HumdrumChorale chorale(score, "two", false);
+    CHECK(AttributeMatcher("key", {{.keys = {{"key", {"*"}}}}}).findAll(chorale, 1).empty());
+    CHECK_EQ(AttributeMatcher("key", {{.keys = {{"key", {"*"}}}}}).findAll(chorale, 2).size(), std::size_t{2});
+}
+
+// Or a query passes the validation and silently finds nothing.
+TEST_CASE(matcher_driven_by_key_answers_every_key_that_describes_a_key_region) {
+    // Phrases end at 2, 4 and 6: G major up to 2 (line 3), E minor up to 3 (line 6), G major again to the end (line 8).
+    std::istringstream score("**kern\n*G:\n4g\n4a;\n*e:\n4b\n*G:\n4c;\n4d\n4e;\n*-\n");
+    HumdrumChorale chorale(score, "return", false);
+    for (const choralesearch::PatternKey& patternKey : choralesearch::patternKeys()) {
+        if (patternKey.coversQueryKey) {
+            CHECK(!patternKey.describesKeyRegion);
+            continue;
+        }
+        const std::vector<PatternPosition> anyValue = {{.keys = {{patternKey.name, {"*"}}}}};
+        if (!patternKey.describesKeyRegion) {
+            CHECK_THROWS(AttributeMatcher("key", anyValue));
+            continue;
+        }
+        CHECK_EQ(AttributeMatcher("key", anyValue).findAll(chorale, 1).size(), chorale.keyRegions().size());
+    }
+}
+
+TEST_CASE(matcher_driven_by_key_rejects_what_a_region_cannot_be_asked) {
+    CHECK_THROWS(AttributeMatcher("key", {{.keys = {{"deg", {"1"}}}}}));
+    MatcherOptions skip{.metweightSkipUnclassified = true};
+    CHECK_THROWS(AttributeMatcher("key", {{.keys = {{"key", {"*"}}}}}, skip));
+}
+
 TEST_MAIN()
 
 

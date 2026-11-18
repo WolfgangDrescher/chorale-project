@@ -4,6 +4,7 @@
 #include <atomic>
 #include <map>
 #include <memory>
+#include <numeric>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -94,6 +95,12 @@ struct ResolvedSimultaneousGroup {
     }
 };
 
+// A key region belongs to all voices, so a search driven by key reads it once, in the soprano.
+std::vector<std::size_t> voicesToSearch(const HumdrumChorale& chorale, const std::string& feature, const std::string& voices) {
+    if (feature == "key") return {chorale.voiceCount()};
+    return resolveVoices(voices);
+}
+
 ResolvedSimultaneousGroup resolveSimultaneousGroup(const HumdrumChorale& chorale, const Query& query,
                                                     const SimultaneousGroup& group) {
     ResolvedSimultaneousGroup resolved;
@@ -107,10 +114,10 @@ ResolvedSimultaneousGroup resolveSimultaneousGroup(const HumdrumChorale& chorale
     resolved.readsLyrics = matcher.readsLyrics();
     if (resolved.checkEnd && matcher.hasRepeats()) {
         resolved.matcher = std::move(matcher);
-        resolved.voices = resolveVoices(group.voices);
+        resolved.voices = voicesToSearch(chorale, group.feature, group.voices);
         return resolved;
     }
-    for (std::size_t voice : resolveVoices(group.voices)) {
+    for (std::size_t voice : voicesToSearch(chorale, group.feature, group.voices)) {
         for (const auto& m : matcher.findAll(chorale, voice)) resolved.matches.push_back(m);
     }
     return resolved;
@@ -291,11 +298,17 @@ std::vector<CheckedOnset> checkedOnsets(const AttributeMatch& match, const std::
 }
 
 // The voices a match spans from its start to its end, by the feature it was found with: both voices of the spine of a
-// pair, none for fb, whose spine is no voice's own, and otherwise the voice searched.
-std::vector<std::size_t> voicesSpannedByMatch(const AttributeMatch& attributeMatch, const std::string& feature) {
+// pair, none for fb, whose spine is no voice's own, all voices for a key region, and otherwise the voice searched.
+std::vector<std::size_t> voicesSpannedByMatch(const HumdrumChorale& chorale, const AttributeMatch& attributeMatch,
+                                              const std::string& feature) {
     const std::vector<std::size_t> pair = voicesOfHintPair(feature);
     if (!pair.empty()) return pair;
     if (feature == "fb") return {};
+    if (feature == "key") {
+        std::vector<std::size_t> voices(chorale.voiceCount());
+        std::iota(voices.begin(), voices.end(), 1);
+        return voices;
+    }
     return {attributeMatch.voice};
 }
 
@@ -331,7 +344,7 @@ std::vector<NoteSection> buildLinkedSections(const HumdrumChorale& chorale, cons
                                              const std::vector<std::size_t>& coveredVoices = {}) {
     std::vector<NoteSection> sections;
     // The voices the match spans, over the whole match.
-    for (std::size_t voice : voicesSpannedByMatch(attributeMatch, feature)) {
+    for (std::size_t voice : voicesSpannedByMatch(chorale, attributeMatch, feature)) {
         if (std::find(coveredVoices.begin(), coveredVoices.end(), voice) != coveredVoices.end()) continue;
         sections.push_back({feature, voice, humNumToString(attributeMatch.startPosition),
                             humNumToString(attributeMatch.endPosition), attributeMatch.startLineNumber,
@@ -457,7 +470,7 @@ Results CorpusSearch::runOne(const HumdrumChorale& chorale, const Query& query) 
         };
     }
 
-    for (std::size_t voice : resolveVoices(query.voices)) {
+    for (std::size_t voice : voicesToSearch(chorale, query.feature, query.voices)) {
         for (auto& m : matcher.findAll(chorale, voice, conditions)) {
             const std::optional<LinedUpGroupMatches> linedUp = groupMatchesLinedUpWith(
                 chorale, resolvedGroups, {.startPosition = m.startPosition, .endPosition = m.endPosition, .verses = m.verses});
@@ -483,7 +496,7 @@ Results CorpusSearch::runOne(const HumdrumChorale& chorale, const Query& query) 
             for (std::size_t group = 0; group < simultaneousMatches.size(); ++group) {
                 const SimultaneousGroup& simultaneousGroup = query.simultaneousWith[group];
                 for (const AttributeMatch& simultaneousMatch : simultaneousMatches[group]) {
-                    for (std::size_t voice : voicesSpannedByMatch(simultaneousMatch, simultaneousGroup.feature)) {
+                    for (std::size_t voice : voicesSpannedByMatch(chorale, simultaneousMatch, simultaneousGroup.feature)) {
                         coveredBySimultaneous.push_back(voice);
                     }
                     for (NoteSection& section : buildLinkedSections(chorale, simultaneousMatch, simultaneousGroup.feature, simultaneousGroup.pattern,

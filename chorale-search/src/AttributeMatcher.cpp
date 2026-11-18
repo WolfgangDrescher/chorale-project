@@ -511,6 +511,19 @@ bool keyContextInList(PatternKeyId id, const std::vector<PatternValue>& allowed,
     });
 }
 
+// One onset per key region, on the lines of the soprano.
+std::vector<AttributeMatcher::Onset> keyRegionOnsets(const HumdrumChorale& chorale, std::size_t voice) {
+    std::vector<AttributeMatcher::Onset> onsets;
+    if (voice != chorale.voiceCount()) return onsets;
+    for (const KeyRegion& region : chorale.keyRegions()) {
+        hum::HTp first = chorale.fieldAtLine(kKernKey, voice, region.firstLineNumber);
+        hum::HTp last = chorale.fieldAtLine(kKernKey, voice, region.lastLineNumber);
+        if (!first || !last) continue;
+        onsets.push_back({.token = first, .duration = region.endPosition - region.startPosition, .lastToken = last, .keyRegion = &region});
+    }
+    return onsets;
+}
+
 // A key change is where the walk reaches another key, so an onset it skips, such as an ornament, does not count.
 void markKeyChanges(const HumdrumChorale& chorale, std::vector<AttributeMatcher::Onset>& onsets) {
     const KeyContext* before = nullptr;
@@ -1004,14 +1017,29 @@ PositionOnset buildPositionOnset(const std::vector<AttributeMatcher::Onset>& ons
 
 } // namespace
 
+void AttributeMatcher::validateKeyRegionKeys(const std::vector<PatternPosition>& pattern) const {
+    if (!isDrivenByKey()) return;
+    for (const PatternPosition& position : pattern) {
+        validateKeyRegionKeys(position.subPattern);
+        for (const auto& [rawKey, values] : position.keys) {
+            if (rawKey == kPositionNameKey) continue;
+            const bool hasVoiceReference = std::any_of(values.begin(), values.end(), [](const PatternValue& v) { return v.isVoiceReference(); });
+            if (!isKeyRegionPatternKey(rawKey) || hasVoiceReference) {
+                throw std::invalid_argument("'" + rawKey + "' cannot be asked in a pattern driven by '" + m_drivingFeature + "'");
+            }
+        }
+    }
+}
+
 AttributeMatcher::AttributeMatcher(std::string drivingFeature, std::vector<PatternPosition> writtenPattern, MatcherOptions options)
     : m_drivingFeature(std::move(drivingFeature)), m_options(std::move(options)) {
     // An unknown feature finds nothing.
     const PatternKeyLookup driving = findPatternKey(m_drivingFeature);
     if (driving.patternKey && driving.patternKey->driving && !driving.negated) m_drivingFeatureId = driving.patternKey->id;
     const std::vector<PatternPosition> pattern = resolvePositionReferences(writtenPattern);
-    // A word or a syllable is matched as a whole, with all its notes: these options have nothing to work on.
-    if (isDrivenByLyrics() &&
+    validateKeyRegionKeys(pattern);
+    // A word, a syllable or a key region is matched as a whole: these options have nothing to work on.
+    if ((isDrivenByLyrics() || isDrivenByKey()) &&
         (m_options.durationAllowSplitNotes || m_options.durationAllowMergedNotes || m_options.metweightSkipUnclassified)) {
         throw std::invalid_argument("'" + m_drivingFeature + "' cannot be searched with durationAllowSplitNotes, "
                                     "durationAllowMergedNotes or metweightSkipUnclassified");
@@ -1086,6 +1114,7 @@ std::vector<AttributeMatcher::Onset> AttributeMatcher::onsetsOfDrivingFeature(co
                                                                                std::size_t voice) const {
     if (m_drivingFeatureId == PatternKeyId::Word) return wordOnsets(chorale, voice);
     if (m_drivingFeatureId == PatternKeyId::Syl) return syllableOnsets(chorale, voice);
+    if (isDrivenByKey()) return keyRegionOnsets(chorale, voice);
 
     std::vector<Onset> onsets;
     hum::HTp drivingStart = chorale.spine(m_drivingFeature, effectiveVoice(m_drivingFeature, voice));
@@ -1146,6 +1175,7 @@ std::optional<AttributeMatcher::KeyValue> AttributeMatcher::valueOfKey(const Hum
     hum::HTp tok = onset.token;
     const int lineNumber = tok->getLineNumber();
     if (id == PatternKeyId::Duration) return KeyValue{hum::Convert::durationToRecip(onset.duration)};
+    if (id == PatternKeyId::Fermata && onset.keyRegion) return KeyValue{onset.keyRegion->containsPhraseEnd ? "true" : "false"};
     if (id == PatternKeyId::Fermata) {
         // On the last note of a word or a syllable.
         hum::HTp note = lookupToken(chorale, voice, onset.lastToken->getLineNumber(), kKernKey);
@@ -1281,6 +1311,12 @@ std::optional<bool> AttributeMatcher::matchKey(const HumdrumChorale& chorale, st
         // comment).
         auto value = valueOfKey(chorale, voice, onset, PatternKeyId::HintVoice, key);
         matched = value && hintInList(allowed, value->text, m_options.hintReduceCompound);
+    } else if (positionKey.is(PatternKeyId::Phrase) && onset.keyRegion) {
+        const std::vector<KeyRegion>& regions = chorale.keyRegions();
+        matched = phraseInList(allowed, PhraseRoles{.startsPhrase = onset.keyRegion->containsPhraseStart,
+                                                    .endsPhrase = onset.keyRegion->containsPhraseEnd,
+                                                    .startsChorale = onset.keyRegion == &regions.front(),
+                                                    .endsChorale = onset.keyRegion == &regions.back()});
     } else if (positionKey.is(PatternKeyId::Phrase)) {
         hum::HTp noteTok = lookupToken(chorale, voice, lineNumber, kKernKey);
         hum::HTp lastNoteTok = lookupToken(chorale, voice, lastTok->getLineNumber(), kKernKey);

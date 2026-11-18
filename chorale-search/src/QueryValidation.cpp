@@ -61,6 +61,11 @@ bool isLyricsPatternKey(const std::string& rawKey) {
     return lookup.patternKey && lookup.patternKey->perVerse;
 }
 
+bool isKeyRegionPatternKey(const std::string& rawKey) {
+    const PatternKeyLookup lookup = findPatternKey(rawKey);
+    return lookup.patternKey && !lookup.patternKeyPart && lookup.patternKey->describesKeyRegion;
+}
+
 bool isPairWildcardFeature(const std::string& feature) {
     const PatternKeyLookup lookup = findPatternKey(feature);
     return lookup.patternKey && !lookup.patternKeyPart && lookup.patternKey->id == PatternKeyId::HintPairWildcard && !lookup.negated &&
