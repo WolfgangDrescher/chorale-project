@@ -408,6 +408,12 @@ export const searchRequestFieldSchemas = {
         description: 'The chords of the rule of the octave that regolaChordTone and regolaChord choose from: a chord with one of the tags and none of those negated with "!", any chord without a negated tag where no tag is positive. Without it the core.',
         suggestSortText: '6.95',
     },
+    keySplitAtPhrases: {
+        type: 'boolean',
+        default: true,
+        description: 'Only relevant for feature "key": every phrase starts a key region of its own, so the first region of a phrase is the key it starts in and the last the key it ends in.',
+        suggestSortText: '6.97',
+    },
     simultaneousAlignment: {
         type: 'string',
         enum: ['start', 'end', 'start-end'],
@@ -416,6 +422,24 @@ export const searchRequestFieldSchemas = {
         suggestSortText: '7',
     },
 };
+
+// keySplitAtPhrases only shapes the regions a search driven by key walks.
+const keySplitAtPhrasesOnlyForKey = [
+    {
+        if: {
+            required: ['feature'],
+            properties: { feature: { not: { const: 'key' } } },
+        },
+        then: {
+            properties: {
+                keySplitAtPhrases: {
+                    const: false,
+                    description: 'keySplitAtPhrases can only be true when feature is "key".',
+                },
+            },
+        },
+    },
+];
 
 // The backend rejects these options for word, syl and key, which are matched as a whole.
 const noteOptionsNotForWordSylOrKey = [
@@ -503,7 +527,7 @@ export const singleQuerySchema = {
     title: 'Chorale Search Query',
     required: ['feature', 'pattern'],
     additionalProperties: false,
-    allOf: noteOptionsNotForWordSylOrKey,
+    allOf: [...keySplitAtPhrasesOnlyForKey, ...noteOptionsNotForWordSylOrKey],
     properties: {
         id: {
             type: 'string',
@@ -538,7 +562,7 @@ export const singleQuerySchema = {
                 type: 'object',
                 required: ['feature', 'pattern'],
                 additionalProperties: false,
-                allOf: noteOptionsNotForWordSylOrKey,
+                allOf: [...keySplitAtPhrasesOnlyForKey, ...noteOptionsNotForWordSylOrKey],
                 properties: searchRequestFieldSchemas,
             },
         },

@@ -76,6 +76,14 @@ TEST_CASE(query_from_json_reads_a_pattern_driven_by_key) {
     CHECK_THROWS(queryFromJson(json::parse(R"({"feature":"key","pattern":[{"key":"*"}],"metweightSkipUnclassified":true})")));
 }
 
+TEST_CASE(query_from_json_reads_key_split_at_phrases_only_for_key) {
+    Query q = queryFromJson(json::parse(R"({"feature":"key","pattern":[{"key":"*"}],"keySplitAtPhrases":true})"));
+    CHECK(q.keySplitAtPhrases);
+    CHECK_EQ(queryToJson(q).at("keySplitAtPhrases"), json(true));
+    CHECK_THROWS(queryFromJson(json::parse(R"({"feature":"deg","pattern":[{"deg":"1"}],"keySplitAtPhrases":true})")));
+    CHECK_THROWS(queryFromJson(json::parse(R"({"feature":"key","pattern":[{"key":"*"}],"keySplitAtPhrases":"yes"})")));
+}
+
 TEST_CASE(query_from_json_adds_every_position_to_each_position_without_the_key) {
     Query q = queryFromJson(json::parse(R"({
         "feature": "deg",

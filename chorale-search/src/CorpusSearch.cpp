@@ -38,6 +38,7 @@ MatcherOptions matcherOptions(const Query& query) {
         .metweightSkipUnclassified = query.metweightSkipUnclassified,
         .skipOverlappingMatches = query.skipOverlappingMatches,
         .regolaTags = query.regolaTags,
+        .keySplitAtPhrases = query.keySplitAtPhrases,
     };
 }
 
@@ -55,6 +56,7 @@ MatcherOptions matcherOptions(const Query& query, const SimultaneousGroup& group
         .durationAllowMergedNotes = group.durationAllowMergedNotes.value_or(query.durationAllowMergedNotes),
         .metweightSkipUnclassified = group.metweightSkipUnclassified.value_or(query.metweightSkipUnclassified),
         .regolaTags = group.regolaTags.value_or(query.regolaTags),
+        .keySplitAtPhrases = group.keySplitAtPhrases.value_or(query.keySplitAtPhrases),
     };
 }
 

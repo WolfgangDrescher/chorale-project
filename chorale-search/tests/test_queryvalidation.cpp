@@ -21,7 +21,7 @@ TEST_CASE(is_known_simultaneous_group_key_accepts_every_shared_field) {
                                     "mintAllowIntervalComplementation", "fbCompareExactChord", "kernIgnoreOctave",
                                     "hintReduceCompound", "durationAllowSplitNotes",
                                     "durationAllowMergedNotes", "metweightSkipUnclassified",
-                                    "simultaneousAlignment"}) {
+                                    "keySplitAtPhrases", "simultaneousAlignment"}) {
         CHECK(isKnownSimultaneousGroupKey(key));
     }
 }
@@ -42,7 +42,7 @@ TEST_CASE(is_known_query_key_accepts_every_shared_field_plus_the_query_only_ones
                                     "mintAllowIntervalComplementation", "fbCompareExactChord", "kernIgnoreOctave",
                                     "hintReduceCompound", "durationAllowSplitNotes",
                                     "durationAllowMergedNotes", "metweightSkipUnclassified",
-                                    "simultaneousAlignment", "id", "limit", "simultaneousWith"}) {
+                                    "keySplitAtPhrases", "simultaneousAlignment", "id", "limit", "simultaneousWith"}) {
         CHECK(isKnownQueryKey(key));
     }
 }

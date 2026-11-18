@@ -137,6 +137,7 @@ struct MatcherOptions {
     bool metweightSkipUnclassified = false;
     bool skipOverlappingMatches = false;
     std::vector<std::string> regolaTags;
+    bool keySplitAtPhrases = false;
 };
 
 // An additional pattern that must have a match starting at the exact same musical position
@@ -161,6 +162,7 @@ struct SimultaneousGroup {
     std::optional<bool> durationAllowMergedNotes;
     std::optional<bool> metweightSkipUnclassified;
     std::optional<std::vector<std::string>> regolaTags;
+    std::optional<bool> keySplitAtPhrases;
     std::optional<std::string> simultaneousAlignment;
 };
 
@@ -257,6 +259,9 @@ struct Query {
     // sequence that repeats as often as it goes is found once and not again from each of its onsets.
     bool skipOverlappingMatches = false;
 
+    // Driven by key, every phrase starts a key region of its own, without a key change where the key goes on.
+    bool keySplitAtPhrases = false;
+
     // Only relevant with simultaneousWith: which of a group's own match's positions must
     // line up with the primary match's. One of "start" (default -- just start together),
     // "end" (just end together), or "start-end" (both -- runs for the same duration).
@@ -330,6 +335,7 @@ inline nlohmann::json simultaneousGroupToJson(const SimultaneousGroup& g) {
     if (g.durationAllowMergedNotes) j["durationAllowMergedNotes"] = *g.durationAllowMergedNotes;
     if (g.metweightSkipUnclassified) j["metweightSkipUnclassified"] = *g.metweightSkipUnclassified;
     if (g.regolaTags) j["regolaTags"] = *g.regolaTags;
+    if (g.keySplitAtPhrases) j["keySplitAtPhrases"] = *g.keySplitAtPhrases;
     if (g.simultaneousAlignment) j["simultaneousAlignment"] = *g.simultaneousAlignment;
     return j;
 }
@@ -356,6 +362,7 @@ inline nlohmann::json queryToJson(const Query& q) {
     if (q.metweightSkipUnclassified) j["metweightSkipUnclassified"] = true;
     if (q.skipOverlappingMatches) j["skipOverlappingMatches"] = true;
     if (!q.regolaTags.empty()) j["regolaTags"] = q.regolaTags;
+    if (q.keySplitAtPhrases) j["keySplitAtPhrases"] = true;
     if (q.simultaneousAlignment != "start") j["simultaneousAlignment"] = q.simultaneousAlignment;
 
     if (!q.simultaneousWith.empty()) {

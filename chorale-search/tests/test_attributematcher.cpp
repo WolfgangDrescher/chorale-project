@@ -2488,6 +2488,44 @@ TEST_CASE(matcher_driven_by_key_asks_the_region_for_its_length_and_its_phrases) 
     CHECK_EQ(regionsMatching({{"!phrase", {"end"}}}), (Lines{6}));
 }
 
+TEST_CASE(matcher_driven_by_key_split_at_phrases_starts_a_region_with_every_phrase) {
+    // Phrases end at 2, 4 and 6: G major up to 2 (line 3), E minor up to 3 (line 6), G major again to the end (line 8).
+    std::istringstream score("**kern\n*G:\n4g\n4a;\n*e:\n4b\n*G:\n4c;\n4d\n4e;\n*-\n");
+    HumdrumChorale chorale(score, "return", false);
+    MatcherOptions split{.keySplitAtPhrases = true};
+    std::vector<std::size_t> lines;
+    for (const auto& m : AttributeMatcher("key", {{.keys = {{"keyChange", {"false"}}}}}, split).findAll(chorale, 1)) {
+        lines.push_back(m.startLineNumber);
+    }
+    CHECK_EQ(lines, (std::vector<std::size_t>{3, 9}));
+    // The second phrase starts in E minor and ends in G major.
+    auto phrases = AttributeMatcher("key",
+                                    {{.keys = {{"phrase", {"start"}}, {"keyDeg", {"6"}}}}, {.keys = {{"phrase", {"end"}}, {"key", {"G"}}}}},
+                                    split)
+                       .findAll(chorale, 1);
+    REQUIRE(phrases.size() == 1u);
+    CHECK_EQ(phrases[0].startLineNumber, std::size_t{6});
+    CHECK_EQ(phrases[0].endLineNumber, std::size_t{8});
+}
+
+TEST_CASE(matcher_driven_by_key_split_at_phrases_finds_a_phrase_leaving_its_key_somewhere_in_between) {
+    // One phrase in G major, A minor, E minor and back in G major.
+    std::istringstream score("**kern\n*G:\n4g\n*a:\n4a\n*e:\n4b\n*G:\n4g;\n*-\n");
+    HumdrumChorale chorale(score, "away", false);
+    const choralesearch::PatternRepeat any{};
+    const std::vector<PatternPosition> pattern = {
+        {.keys = {{"as", {"$x"}}, {"phrase", {"start"}}, {"!phrase", {"end"}}}},
+        {.keys = {{"!phrase", {"end"}}}, .repeat = any},
+        {.keys = {{"!key", {"$x.key"}}, {"!phrase", {"end"}}}},
+        {.keys = {{"!phrase", {"end"}}}, .repeat = any},
+        {.keys = {{"phrase", {"end"}}, {"key", {"$x.key"}}}},
+    };
+    auto matches = AttributeMatcher("key", pattern, {.keySplitAtPhrases = true}).findAll(chorale, 1);
+    REQUIRE(matches.size() == 1u);
+    CHECK_EQ(matches[0].startLineNumber, std::size_t{3});
+    CHECK_EQ(matches[0].endLineNumber, std::size_t{9});
+}
+
 TEST_CASE(matcher_driven_by_key_reads_the_regions_once_in_the_soprano) {
     std::istringstream score("**kern\t**kern\n*G:\t*G:\n4G\t4g\n*D:\t*D:\n4D\t4a\n*-\t*-\n");
     HumdrumChorale chorale(score, "two", false);

@@ -556,6 +556,17 @@ void parseSearchRequestFields(const nlohmann::json& j, T& target, const std::str
 
     if (j.contains("regolaTags")) target.regolaTags = regolaTagsFromJson(j["regolaTags"], context);
 
+    if (j.contains("keySplitAtPhrases")) {
+        if (!j["keySplitAtPhrases"].is_boolean()) {
+            throw std::invalid_argument("'keySplitAtPhrases' in " + context + " must be a boolean");
+        }
+        if (j["keySplitAtPhrases"].get<bool>() && target.feature != kKeyKey) {
+            throw std::invalid_argument("'keySplitAtPhrases' in " + context +
+                                        " can only be true when 'feature' is 'key' (got '" + target.feature + "')");
+        }
+        target.keySplitAtPhrases = j["keySplitAtPhrases"].get<bool>();
+    }
+
     // A word, a syllable or a key region is matched as a whole, so these options would do nothing.
     if (isLyricsDrivingFeature(target.feature) || target.feature == kKeyKey) {
         for (const char* option : {"mintStartAtPreviousToken", "durationAllowSplitNotes", "durationAllowMergedNotes",

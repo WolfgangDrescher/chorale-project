@@ -512,10 +512,10 @@ bool keyContextInList(PatternKeyId id, const std::vector<PatternValue>& allowed,
 }
 
 // One onset per key region, on the lines of the soprano.
-std::vector<AttributeMatcher::Onset> keyRegionOnsets(const HumdrumChorale& chorale, std::size_t voice) {
+std::vector<AttributeMatcher::Onset> keyRegionOnsets(const HumdrumChorale& chorale, std::size_t voice, bool splitAtPhrases) {
     std::vector<AttributeMatcher::Onset> onsets;
     if (voice != chorale.voiceCount()) return onsets;
-    for (const KeyRegion& region : chorale.keyRegions()) {
+    for (const KeyRegion& region : chorale.keyRegions(splitAtPhrases)) {
         hum::HTp first = chorale.fieldAtLine(kKernKey, voice, region.firstLineNumber);
         hum::HTp last = chorale.fieldAtLine(kKernKey, voice, region.lastLineNumber);
         if (!first || !last) continue;
@@ -1114,7 +1114,7 @@ std::vector<AttributeMatcher::Onset> AttributeMatcher::onsetsOfDrivingFeature(co
                                                                                std::size_t voice) const {
     if (m_drivingFeatureId == PatternKeyId::Word) return wordOnsets(chorale, voice);
     if (m_drivingFeatureId == PatternKeyId::Syl) return syllableOnsets(chorale, voice);
-    if (isDrivenByKey()) return keyRegionOnsets(chorale, voice);
+    if (isDrivenByKey()) return keyRegionOnsets(chorale, voice, m_options.keySplitAtPhrases);
 
     std::vector<Onset> onsets;
     hum::HTp drivingStart = chorale.spine(m_drivingFeature, effectiveVoice(m_drivingFeature, voice));
@@ -1312,7 +1312,7 @@ std::optional<bool> AttributeMatcher::matchKey(const HumdrumChorale& chorale, st
         auto value = valueOfKey(chorale, voice, onset, PatternKeyId::HintVoice, key);
         matched = value && hintInList(allowed, value->text, m_options.hintReduceCompound);
     } else if (positionKey.is(PatternKeyId::Phrase) && onset.keyRegion) {
-        const std::vector<KeyRegion>& regions = chorale.keyRegions();
+        const std::vector<KeyRegion>& regions = chorale.keyRegions(m_options.keySplitAtPhrases);
         matched = phraseInList(allowed, PhraseRoles{.startsPhrase = onset.keyRegion->containsPhraseStart,
                                                     .endsPhrase = onset.keyRegion->containsPhraseEnd,
                                                     .startsChorale = onset.keyRegion == &regions.front(),
