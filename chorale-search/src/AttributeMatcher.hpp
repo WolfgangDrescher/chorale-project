@@ -117,6 +117,7 @@ public:
         std::optional<std::string> mint; // interval measured across skipped ornaments; nullopt = ask the spine
         hum::HTp lastToken = nullptr;    // the last note of a word or a syllable on several, else the token itself
         VerseSet verses = VerseSet::all(); // driven by word or syl, the verses with this word or syllable here
+        bool keyChange = false;            // the onset before it in the walk is in another key
     };
 
     // The driving spine's onsets in order, with ornaments already folded away when
@@ -232,6 +233,8 @@ private:
     std::optional<std::size_t> matchMergedPositions(const HumdrumChorale& chorale, std::size_t voice,
                                                      const Onset& onset, std::size_t patternIndex,
                                                      hum::HumNum remaining, bool isContinuation, MatchedOnsets& matched) const;
+
+    std::vector<Onset> onsetsOfDrivingFeature(const HumdrumChorale& chorale, std::size_t voice) const;
 
     bool isDrivenByLyrics() const { return m_drivingFeatureId == PatternKeyId::Word || m_drivingFeatureId == PatternKeyId::Syl; }
 

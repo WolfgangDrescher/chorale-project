@@ -1933,6 +1933,51 @@ TEST_CASE(matcher_key_deg_is_the_degree_of_the_key_in_the_key_of_the_first_note)
     CHECK_EQ(notesMatching(chorale, {{"keyDeg", {"-"}}, {"mode", {"major"}}}), (Notes{"4b-"}));
 }
 
+TEST_CASE(matcher_key_change_is_where_a_voice_reaches_the_new_key) {
+    // D major from line 6: the bass holds its note across the change, the tenor rests.
+    std::istringstream score("**kern\t**kern\n*G:\t*G:\n4G\t4g\n2D\t4a\n*D:\t*D:\n.\t4r\n4A\t4d\n*-\t*-\n");
+    HumdrumChorale chorale(score, "held", false);
+    auto linesOfKeyChanges = [&](std::size_t voice) {
+        std::vector<std::size_t> lines;
+        for (const auto& m : AttributeMatcher("kern", {{.keys = {{"keyChange", {"true"}}}}}).findAll(chorale, voice)) {
+            lines.push_back(m.startLineNumber);
+        }
+        return lines;
+    };
+    CHECK_EQ(linesOfKeyChanges(1), (std::vector<std::size_t>{7}));
+    CHECK_EQ(linesOfKeyChanges(2), (std::vector<std::size_t>{6}));
+}
+
+TEST_CASE(matcher_key_change_moves_past_an_ornament_the_search_skips) {
+    HumdrumChorale chorale(FIXTURE_CHORALE("chor029"));
+    auto keyChanges = [&](MatcherOptions options) {
+        return AttributeMatcher("kern", {{.keys = {{"keyChange", {"true"}}}}}, options).findAll(chorale, 3);
+    };
+    const auto everyOnset = keyChanges({});
+    const auto withoutOrnaments = keyChanges({.metweightSkipUnclassified = true});
+    // The alto reaches the last key on an ornament: skipped, the note after it is where the key changes.
+    REQUIRE(everyOnset.size() == 4u);
+    REQUIRE(withoutOrnaments.size() == 4u);
+    CHECK(withoutOrnaments.back().startPosition > everyOnset.back().startPosition);
+}
+
+TEST_CASE(matcher_key_change_is_none_at_the_first_word_of_a_verse) {
+    // The second verse starts on the second note, in the new key: the first word of a walk changes no key.
+    std::istringstream score("**kern\t**text\t**text\n*G:\t*\t*\n4g\tHerr\t.\n*D:\t*\t*\n4a\tGott\tLob\n*-\t*-\t*-\n");
+    HumdrumChorale chorale(score, "verses", false);
+    auto matches = AttributeMatcher("word", {{.keys = {{"keyChange", {"true"}}}}}).findAll(chorale, 1);
+    REQUIRE(matches.size() == 1u);
+    CHECK(matches[0].verses.contains(1));
+    CHECK(!matches[0].verses.contains(2));
+}
+
+TEST_CASE(matcher_key_change_is_the_first_note_in_a_new_key) {
+    HumdrumChorale chorale = choraleInFourKeys();
+    using Notes = std::vector<std::string>;
+    CHECK_EQ(notesMatching(chorale, {{"keyChange", {"true"}}}), (Notes{"4e", "4f", "4b-"}));
+    CHECK_EQ(notesMatching(chorale, {{"!keyChange", {"true"}}}), (Notes{"4g"}));
+}
+
 TEST_CASE(matcher_mode_fails_a_score_without_key_designation) {
     std::istringstream score("**kern\n*M4/4\n=1\n4c\n4d\n*-\n");
     HumdrumChorale chorale(score, "nokey", false);

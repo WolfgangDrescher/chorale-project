@@ -92,6 +92,11 @@ const keyDegPatternSchema = {
     ...valueOrListSchema(keyDegValueSchema),
 };
 
+const keyChangePatternSchema = {
+    description: 'Whether the note is in another key than the note before it in its voice. A repeated key is no change, and neither is the first key of the chorale.',
+    ...valueOrListSchema({ oneOf: [{ type: 'boolean' }, { type: 'string', enum: ['true', 'false', '*'] }] }),
+};
+
 // The lyrics: where the syllable of the soprano at the note stands in its word. "*" is the wildcard every key
 // accepts. The MEI wordpos letters (s, i, m, t) are accepted too, but not offered.
 const sylposValueSchema = {
@@ -146,7 +151,7 @@ const regolaChordPatternSchema = {
 
 // The keys a position can check, negated or not, and the parts of their values: "mint", "!mint.direction", "hint-14.number".
 const positionKeyPattern =
-    '^!?(kern(?:\\.pitch)?|deg|mint(?:\\.(?:direction|number|interval))?|fb(?:\\.numbers)?|metweight|duration|fermata|phrase|attack|sustain|regolaChordTone|regolaChord|mode|key|keyDeg|word|syl|sylpos|melisma|hint-(?:[1-4*][1-4*]|[1-4]|@pair)(?:\\.number)?)$';
+    '^!?(kern(?:\\.pitch)?|deg|mint(?:\\.(?:direction|number|interval))?|fb(?:\\.numbers)?|metweight|duration|fermata|phrase|attack|sustain|regolaChordTone|regolaChord|mode|key|keyDeg|keyChange|word|syl|sylpos|melisma|hint-(?:[1-4*][1-4*]|[1-4]|@pair)(?:\\.number)?)$';
 
 // The direction of a melodic interval; a unison has none.
 const directionValueSchema = {
@@ -196,6 +201,8 @@ const positionFeaturesSchema = {
         '!key': keyPatternSchema,
         keyDeg: keyDegPatternSchema,
         '!keyDeg': keyDegPatternSchema,
+        keyChange: keyChangePatternSchema,
+        '!keyChange': keyChangePatternSchema,
         sylpos: sylposPatternSchema,
         '!sylpos': sylposPatternSchema,
         melisma: melismaPatternSchema,

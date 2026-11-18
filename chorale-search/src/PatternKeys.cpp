@@ -302,6 +302,11 @@ std::vector<PatternKey> buildPatternKeys() {
             .valueSpec = {.positionReference = true, .isValidValue = isValidKeyDegValue},
         },
         {
+            .id = Id::KeyChange,
+            .name = kKeyChangeKey,
+            .valueSpec = {.positionReference = true, .isValidValue = isValidBooleanValue},
+        },
+        {
             .id = Id::Sylpos,
             .name = kSylposKey,
             .perVerse = true,

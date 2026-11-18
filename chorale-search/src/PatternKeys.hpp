@@ -22,6 +22,7 @@ inline const std::string kPhraseKey = "phrase";
 inline const std::string kModeKey = "mode";
 inline const std::string kKeyKey = "key";
 inline const std::string kKeyDegKey = "keyDeg";
+inline const std::string kKeyChangeKey = "keyChange";
 inline const std::string kSylposKey = "sylpos";
 inline const std::string kMelismaKey = "melisma";
 inline const std::string kAttackKey = "attack";
@@ -33,7 +34,7 @@ inline const std::string kRegolaChordKey = "regolaChord";
 enum class PatternKeyId {
     Kern, Deg, Mint, Fb, Metweight, Word, Syl, HintPair,
     Duration, Fermata, Phrase, Mode, Key, KeyDeg, Sylpos, Melisma,
-    HintVoice, HintPairWildcard, HintPairCurrent, Attack, Sustain, RegolaChordTone, RegolaChord,
+    HintVoice, HintPairWildcard, HintPairCurrent, Attack, Sustain, RegolaChordTone, RegolaChord, KeyChange,
 };
 
 // Whether a value of the query is valid: "+M2" for mint, "4." for duration.

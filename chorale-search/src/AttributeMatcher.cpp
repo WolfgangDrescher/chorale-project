@@ -511,6 +511,16 @@ bool keyContextInList(PatternKeyId id, const std::vector<PatternValue>& allowed,
     });
 }
 
+// A key change is where the walk reaches another key, so an onset it skips, such as an ornament, does not count.
+void markKeyChanges(const HumdrumChorale& chorale, std::vector<AttributeMatcher::Onset>& onsets) {
+    const KeyContext* before = nullptr;
+    for (std::size_t i = 0; i < onsets.size(); ++i) {
+        const KeyContext* now = chorale.keyContextAtLine(onsets[i].token->getLineNumber());
+        onsets[i].keyChange = i > 0 && (before && now ? *before != *now : before != now);
+        before = now;
+    }
+}
+
 hum::HTp lookupToken(const HumdrumChorale& chorale, std::size_t voice, int lineNumber, const std::string& feature) {
     return chorale.tokenAtLine(feature, voice, lineNumber);
 }
@@ -1063,6 +1073,13 @@ CompiledPosition AttributeMatcher::compilePosition(const PatternPosition& positi
 
 std::vector<AttributeMatcher::Onset> AttributeMatcher::buildOnsets(const HumdrumChorale& chorale,
                                                                     std::size_t voice) const {
+    std::vector<Onset> onsets = onsetsOfDrivingFeature(chorale, voice);
+    markKeyChanges(chorale, onsets);
+    return onsets;
+}
+
+std::vector<AttributeMatcher::Onset> AttributeMatcher::onsetsOfDrivingFeature(const HumdrumChorale& chorale,
+                                                                               std::size_t voice) const {
     if (m_drivingFeatureId == PatternKeyId::Word) return wordOnsets(chorale, voice);
     if (m_drivingFeatureId == PatternKeyId::Syl) return syllableOnsets(chorale, voice);
 
@@ -1136,6 +1153,7 @@ std::optional<AttributeMatcher::KeyValue> AttributeMatcher::valueOfKey(const Hum
         if (!value) return std::nullopt;
         return KeyValue{std::move(*value)};
     }
+    if (id == PatternKeyId::KeyChange) return KeyValue{onset.keyChange ? "true" : "false"};
     // An ornament was skipped in front of this onset, so the spine's own token states the interval out of that
     // ornament rather than out of the note the pattern is stepping off -- see buildOnsets().
     if (id == PatternKeyId::Mint && onset.mint) return KeyValue{*onset.mint};
@@ -1463,6 +1481,7 @@ std::vector<AttributeMatch> AttributeMatcher::findAll(const HumdrumChorale& chor
         for (const Onset& onset : onsets) {
             if (onset.verses.contains(n)) verseOnsets.push_back(onset);
         }
+        markKeyChanges(chorale, verseOnsets);
         MatchConditions conditionsInVerse = conditions;
         conditionsInVerse.accepts = [&](const MatchCandidate& candidate) {
             if (!candidate.verses.contains(n)) return false;
