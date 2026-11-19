@@ -45,6 +45,14 @@
     font-display: swap;
 }
 
+/* The custos at the edge of a score that goes on (U+EA02), see HighlightedScore. */
+@font-face {
+    font-family: 'Bravura Custos';
+    src: url('@fontsource/bravura-text/files/bravura-text-latin-400-normal.woff2') format('woff2');
+    unicode-range: U+EA02;
+    font-display: swap;
+}
+
 @theme {
     /* A highlight sweeping across a placeholder, see the incipits of the chorale list. */
     --animate-shimmer: shimmer 1.5s linear infinite;

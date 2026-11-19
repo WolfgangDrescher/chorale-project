@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useEventListener } from '@vueuse/core';
+import { useEventListener, useResizeObserver } from '@vueuse/core';
 
 const props = withDefaults(defineProps<{
     // The URL of the score, or its **kern itself, e.g. of an upload. scoreData wins.
@@ -222,6 +222,40 @@ const {
     containsPoint: stickySystemStartContainsPoint,
 } = useStickySystemStart({ scoreContainer, wrapperElem, horizontal: () => props.horizontal, bottomLabelSpace: () => bottomLabelSpace.value });
 
+// In the horizontal view, while the score goes on to the right, its right edge fades out to the
+// background behind it (see .continuation), and a custos on each staff at the edge tells that it
+// continues, as at the end of a line in a print.
+function useContinuation({ wrapperElem, scoreContainer, horizontal }) {
+    const continues = ref(false);
+    const style = reactive({ '--continuation-height': '0px', '--continuation-background': 'transparent', '--custos-width': '0px' });
+    // The bottom line and the height of each staff, in pixels, to set a custos of Bravura Text on.
+    const custodes = ref([]);
+
+    function update() {
+        const wrapper = wrapperElem.value;
+        continues.value = horizontal() && !!wrapper && wrapper.scrollLeft + wrapper.clientWidth < wrapper.scrollWidth - 1;
+        if (!continues.value) return;
+        style['--continuation-height'] = `${wrapper.clientHeight}px`;
+        style['--continuation-background'] = backgroundBehind(wrapper);
+        const staffs = scoreContainer.value?.querySelectorAll('g.measure:not(.bounding-box) > g.staff:not(.bounding-box)') ?? [];
+        const firstMeasure = staffs[0]?.parentElement;
+        const top = wrapper.getBoundingClientRect().top;
+        custodes.value = [...staffs].filter((staff) => staff.parentElement === firstMeasure).map((staff) => {
+            const lines = [...staff.querySelectorAll(':scope > path')].map((line) => line.getBoundingClientRect());
+            const bottom = Math.max(...lines.map((line) => line.bottom));
+            return { y: bottom - top, size: bottom - Math.min(...lines.map((line) => line.top)) };
+        });
+        // A custos is about half as wide as its staff is high; the fade is opaque from just before it.
+        style['--custos-width'] = `${Math.max(0, ...custodes.value.map(({ size }) => size)) * 0.52 + 2}px`;
+    }
+
+    useResizeObserver(wrapperElem, update);
+
+    return { continues, style, custodes, update };
+}
+
+const { continues, style: continuationStyle, custodes, update: updateContinuation } = useContinuation({ wrapperElem, scoreContainer, horizontal: () => props.horizontal });
+
 // How far from a notehead or a rest, in pixels, a click still counts as a click on it.
 const NOTE_CLICK_PADDING = 10;
 
@@ -366,6 +400,7 @@ async function redrawMarkers() {
     await nextTick();
     updateMarkerWidth();
     updateStickySystemStart();
+    updateContinuation();
 }
 
 // The markers are measured on screen, so an animation that moves or scales the score, like a modal
@@ -395,6 +430,7 @@ watch(() => props.horizontal, async () => {
     await nextTick();
     setupMutationObserver();
     updateStickySystemStart();
+    updateContinuation();
 });
 
 watch(() => props.scoreData, (data) => {
@@ -412,11 +448,16 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="relative" :class="[horizontal && 'overflow-x-auto', clickableNotes && '[&_g.note]:cursor-pointer [&_g.rest]:cursor-pointer [&_g.mRest]:cursor-pointer']" ref="wrapperElem" :key="horizontal ? 'horizontal' : 'vertical'" @click="onClick" @scroll.passive="onScroll">
+    <div class="relative" :class="[horizontal && 'overflow-x-auto', clickableNotes && '[&_g.note]:cursor-pointer [&_g.rest]:cursor-pointer [&_g.mRest]:cursor-pointer']" ref="wrapperElem" :key="horizontal ? 'horizontal' : 'vertical'" @click="onClick" @scroll.passive="onScroll(); updateContinuation()">
         <div class="relative" :class="horizontal && 'w-max min-w-full'" :style="{ paddingBottom: bottomLabelSpace }">
             <div v-if="horizontal" class="sticky left-0 z-40 h-0" :style="{ width: stickySystemStartStyle.width }">
                 <div ref="stickySystemStartElem" class="overflow-hidden transition-opacity duration-150" :class="!stickySystemStartVisible && 'opacity-0'" :style="stickySystemStartStyle" />
                 <div class="absolute top-0 pointer-events-none transition-opacity duration-150" :style="stickySystemStartFadeStyle" />
+            </div>
+            <div v-if="continues" class="continuation" :style="continuationStyle">
+                <svg class="custodes">
+                    <text v-for="(custos, index) in custodes" :key="index" class="custos" x="0" :y="custos.y" :font-size="custos.size">&#xEA02;</text>
+                </svg>
             </div>
             <div class="absolute h-full top-0 left-0 overflow-x-clip" :class="!horizontal && 'w-full'" ref="markerContainer" :key="scoreKey" :style="markerContainerStyle">
                 <template v-if="scoreContainer">
@@ -457,5 +498,41 @@ onMounted(async () => {
 <style scoped>
 :deep(.verovio-canvas-horizontal) {
     overflow-y: visible;
+}
+
+/* At the right edge of the view while the score scrolls, as high as the score, see useContinuation.
+   The fade is opaque under the custos, so no note shows behind it. */
+.continuation {
+    --continuation-width: 3.5rem;
+    position: sticky;
+    left: calc(100% - var(--continuation-width));
+    z-index: 40;
+    width: var(--continuation-width);
+    height: 0;
+    pointer-events: none;
+}
+
+.continuation::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--continuation-height);
+    background-image: linear-gradient(to right, transparent, var(--continuation-background) calc(100% - var(--custos-width)));
+}
+
+.custodes {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 1px;
+    height: var(--continuation-height);
+    overflow: visible;
+}
+
+.custos {
+    font-family: 'Bravura Custos';
+    text-anchor: end;
+    fill: black;
+    fill-opacity: 0.75;
 }
 </style>
