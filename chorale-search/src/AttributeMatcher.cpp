@@ -521,6 +521,10 @@ void markKeyChanges(const HumdrumChorale& chorale, std::vector<AttributeMatcher:
     }
 }
 
+bool isKeyContextKey(const PositionKey& positionKey) {
+    return positionKey.is(PatternKeyId::Mode) || positionKey.is(PatternKeyId::Key) || positionKey.is(PatternKeyId::KeyDeg);
+}
+
 hum::HTp lookupToken(const HumdrumChorale& chorale, std::size_t voice, int lineNumber, const std::string& feature) {
     return chorale.tokenAtLine(feature, voice, lineNumber);
 }
@@ -1253,7 +1257,10 @@ std::optional<bool> AttributeMatcher::matchKey(const HumdrumChorale& chorale, st
     }
 
     bool matched;
-    if (isWildcard(allowed)) {
+    if (isWildcard(allowed) && isKeyContextKey(positionKey)) {
+        // Any value, but a value: an undefined key has no mode and no degree.
+        matched = keyContextValue(chorale, lineNumber, positionKey.patternKey->id).has_value();
+    } else if (isWildcard(allowed)) {
         // Any value, but a value: a pair's spine has no token where the other voice rests.
         const bool otherSpine = positionKey.patternKey && positionKey.patternKey->driving && key != m_drivingFeature;
         matched = !otherSpine || lookupToken(chorale, effectiveVoice(key, voice), lineNumber, key) != nullptr;
@@ -1279,7 +1286,7 @@ std::optional<bool> AttributeMatcher::matchKey(const HumdrumChorale& chorale, st
         hum::HTp lastNoteTok = lookupToken(chorale, voice, lastTok->getLineNumber(), kKernKey);
         if (!noteTok || !lastNoteTok) return std::nullopt;
         matched = phraseInList(allowed, notePhraseRoles(noteTok, lastNoteTok));
-    } else if (positionKey.is(PatternKeyId::Mode) || positionKey.is(PatternKeyId::Key) || positionKey.is(PatternKeyId::KeyDeg)) {
+    } else if (isKeyContextKey(positionKey)) {
         const std::optional<std::string> value = keyContextValue(chorale, lineNumber, positionKey.patternKey->id);
         if (!value) return std::nullopt;
         matched = keyContextInList(positionKey.patternKey->id, allowed, *value);

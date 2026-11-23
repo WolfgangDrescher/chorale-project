@@ -1984,6 +1984,16 @@ TEST_CASE(matcher_mode_fails_a_score_without_key_designation) {
     CHECK_EQ(AttributeMatcher("kern", {PatternPosition{.keys = {{"kern", {"*"}}}}}).findAll(chorale, 1).size(), std::size_t{2});
     CHECK(AttributeMatcher("kern", {PatternPosition{.keys = {{"mode", {"major"}}}}}).findAll(chorale, 1).empty());
     CHECK(AttributeMatcher("kern", {PatternPosition{.keys = {{"!mode", {"major"}}}}}).findAll(chorale, 1).empty());
+    CHECK(AttributeMatcher("kern", {PatternPosition{.keys = {{"key", {"*"}}}}}).findAll(chorale, 1).empty());
+}
+
+TEST_CASE(matcher_wildcard_of_mode_key_and_key_deg_asks_for_a_value) {
+    std::istringstream score("**kern\n*G:\n4g\n*?:\n4a\n*-\n");
+    HumdrumChorale chorale(score, "undefined", false);
+    using Notes = std::vector<std::string>;
+    CHECK_EQ(notesMatching(chorale, {{"key", {"*"}}}), (Notes{"4g", "4a"}));
+    CHECK_EQ(notesMatching(chorale, {{"mode", {"*"}}}), (Notes{"4g"}));
+    CHECK_EQ(notesMatching(chorale, {{"!keyDeg", {"*"}}}), (Notes{"4a"}));
 }
 
 // A part key checks a part of the value of its key: "mint.number": "2" is "mint": "2".
