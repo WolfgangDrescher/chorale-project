@@ -393,10 +393,9 @@ std::vector<NoteSection> buildLinkedSections(const HumdrumChorale& chorale, cons
     return sections;
 }
 
-// A chorale together with the results of searching it, one list for each query. A HumdrumChorale
-// can be neither copied nor moved, which is why it is held by a pointer.
+// A chorale together with the results of searching it, one list for each query.
 struct SearchedChorale {
-    std::unique_ptr<HumdrumChorale> chorale;
+    std::shared_ptr<const HumdrumChorale> chorale;
     std::vector<Results> results; // per query
 };
 
@@ -420,6 +419,41 @@ std::vector<fs::path> CorpusSearch::findChoraleFiles() const {
     }
     std::sort(files.begin(), files.end());
     return files;
+}
+
+void CorpusSearch::loadCorpus() {
+    const std::vector<fs::path> files = findChoraleFiles();
+    std::map<fs::path, LoadedChorale> choralesByFile;
+    FileDispatcher<LoadedChorale>(
+        files.size(),
+        [&](std::size_t fileIndex) {
+            const fs::path& file = files[fileIndex];
+            const fs::file_time_type modifiedAt = fs::last_write_time(file);
+            if (m_loadedChoralesByFile) {
+                const auto known = m_loadedChoralesByFile->find(file);
+                const bool unchanged = known != m_loadedChoralesByFile->end() && known->second.modifiedAt == modifiedAt;
+                if (unchanged) return known->second;
+            }
+            return LoadedChorale{modifiedAt, std::make_shared<const HumdrumChorale>(file.string())};
+        },
+        [&](std::size_t fileIndex, LoadedChorale& chorale) {
+            choralesByFile.emplace(files[fileIndex], std::move(chorale));
+            return true;
+        }).run();
+    m_loadedChoralesByFile = std::move(choralesByFile);
+}
+
+std::vector<fs::path> CorpusSearch::choraleFiles() const {
+    if (!m_loadedChoralesByFile) return findChoraleFiles();
+    std::vector<fs::path> files;
+    files.reserve(m_loadedChoralesByFile->size());
+    for (const auto& [file, loaded] : *m_loadedChoralesByFile) files.push_back(file);
+    return files;
+}
+
+std::shared_ptr<const HumdrumChorale> CorpusSearch::chorale(const fs::path& file) const {
+    if (m_loadedChoralesByFile) return m_loadedChoralesByFile->at(file).chorale;
+    return std::make_shared<const HumdrumChorale>(file.string());
 }
 
 void CorpusSearch::reportProgress(std::size_t choralesSearched, std::size_t choralesTotal,
@@ -548,12 +582,12 @@ Results CorpusSearch::run(const std::vector<Query>& queries) const {
     std::vector<std::atomic<bool>> done(queries.size()); // read while searching, set while collecting
     for (std::atomic<bool>& flag : done) flag = false;
 
-    const auto files = filesWithMatchingId(findChoraleFiles(), queries);
+    const auto files = filesWithMatchingId(choraleFiles(), queries);
     FileDispatcher<SearchedChorale>(
         files.size(),
         [&](std::size_t fileIndex) {
             // Parsed once per file, shared by every query.
-            SearchedChorale searched{std::make_unique<HumdrumChorale>(files[fileIndex].string()),
+            SearchedChorale searched{chorale(files[fileIndex]),
                                      std::vector<Results>(queries.size())};
             for (std::size_t i = 0; i < queries.size(); ++i) {
                 const Query& query = queries[i];
@@ -589,12 +623,12 @@ Results CorpusSearch::run(const std::vector<Query>& queries) const {
 }
 
 void CorpusSearch::forEachMatch(const std::vector<Query>& queries, const MatchVisitor& visit) const {
-    const auto files = filesWithMatchingId(findChoraleFiles(), queries);
+    const auto files = filesWithMatchingId(choraleFiles(), queries);
     std::size_t matchesSoFar = 0;
     FileDispatcher<SearchedChorale>(
         files.size(),
         [&](std::size_t fileIndex) {
-            SearchedChorale searched{std::make_unique<HumdrumChorale>(files[fileIndex].string()),
+            SearchedChorale searched{chorale(files[fileIndex]),
                                      std::vector<Results>(queries.size())};
             for (std::size_t i = 0; i < queries.size(); ++i) {
                 if (!hasDrivingFeature(*searched.chorale, queries[i].feature)) continue;

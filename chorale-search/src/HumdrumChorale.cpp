@@ -11,6 +11,14 @@ namespace fs = std::filesystem;
 
 namespace choralesearch {
 
+namespace {
+
+// How many regola analyses a chorale keeps, one for each list of tags. A query and each of its groups may
+// ask for a list of its own, so a few are kept side by side.
+constexpr std::size_t kMaxRegolaAnalyses = 4;
+
+} // namespace
+
 HumdrumChorale::HumdrumChorale(const std::string& path, bool withComputedSpines) : m_path(path) {
     m_id = fs::path(path).stem().string();
 
@@ -254,6 +262,9 @@ const KeyContext* HumdrumChorale::keyContextAtLine(int lineNumber) const {
 const RegolaAnalysis& HumdrumChorale::regolaAnalysis(const std::vector<std::string>& tags) const {
     const auto known = m_regolaAnalysesByTags.find(tags);
     if (known != m_regolaAnalysesByTags.end()) return known->second;
+    // A loaded chorale outlives the search: without the limit it would keep an analysis for every list of tags
+    // ever asked for. Dropped ones are worked out again when they are needed.
+    if (m_regolaAnalysesByTags.size() >= kMaxRegolaAnalyses) m_regolaAnalysesByTags.clear();
     return m_regolaAnalysesByTags.emplace(tags, RegolaAnalysis(*this, tags)).first->second;
 }
 

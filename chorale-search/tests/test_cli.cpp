@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <sys/wait.h>
 
 #include <nlohmann/json.hpp>
@@ -34,10 +35,16 @@ std::string shellQuote(const std::string& s) {
     return out;
 }
 
-ProcessResult runCli(const std::vector<std::string>& args) {
+// `inputLines` go to stdin, one per line.
+ProcessResult runCli(const std::vector<std::string>& args, const std::vector<std::string>& inputLines = {}) {
     std::string cmd = shellQuote(CHORALE_SEARCH_BINARY);
     for (const auto& arg : args) cmd += " " + shellQuote(arg);
     cmd += " 2>/dev/null";
+    if (!inputLines.empty()) {
+        std::string input = "printf '%s\\n'";
+        for (const auto& line : inputLines) input += " " + shellQuote(line);
+        cmd = input + " | " + cmd;
+    }
 
     ProcessResult result;
     FILE* pipe = popen(cmd.c_str(), "r");
@@ -244,6 +251,32 @@ TEST_CASE(cli_compact_output_without_json_output_is_rejected) {
 TEST_CASE(cli_stats_and_group_by_chorale_are_mutually_exclusive) {
     auto result = runCli({fixturesDir(), "--query", "{}", "--stats", "--group-by-chorale", "--format", "json"});
     CHECK(result.exitCode != 0);
+}
+
+TEST_CASE(cli_serve_answers_every_request_with_one_line) {
+    const std::string fermatas = R"({"feature":"kern","voices":"soprano","pattern":[{"fermata":true}]})";
+    auto result = runCli({fixturesDir(), "--serve"}, {
+        R"({"query":)" + fermatas + "}",
+        R"({"query":{"feature":"nope"}})",
+        "no json",
+        R"({"query":)" + fermatas + R"(,"groupByChorale":true})",
+    });
+    REQUIRE(result.exitCode == 0);
+
+    std::vector<nlohmann::json> answers;
+    std::istringstream lines(result.stdOut);
+    for (std::string line; std::getline(lines, line);) answers.push_back(nlohmann::json::parse(line));
+    REQUIRE(answers.size() == 4u);
+    CHECK_EQ(answers[0]["results"].size(), std::size_t{51});
+    CHECK_EQ(answers[1]["error"]["exitCode"].get<int>(), 3);
+    CHECK_EQ(answers[2]["error"]["exitCode"].get<int>(), 2);
+    CHECK_EQ(answers[3]["results"].size(), std::size_t{8}); // the fixture chorales
+    CHECK_EQ(answers[3]["results"]["chor029"].size(), std::size_t{6});
+}
+
+TEST_CASE(cli_serve_with_a_query_is_rejected) {
+    auto result = runCli({fixturesDir(), "--serve", "--query", R"({"feature":"kern","pattern":[{"kern":"*"}]})"});
+    CHECK_EQ(result.exitCode, 2);
 }
 
 TEST_MAIN()

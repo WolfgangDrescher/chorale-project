@@ -42,6 +42,10 @@ void printUsage(const char* argv0) {
         "                          possible for a program reading it\n"
         "    --progress            write the progress of the search to stderr, one JSON object\n"
         "                          per line, one for every chorale file searched\n"
+        "    --serve               keep the corpus loaded and answer one request per line of\n"
+        "                          stdin, {\"query\": ..., \"groupByChorale\": true}, with one line\n"
+        "                          on stdout: {\"results\": ...} or {\"error\": {\"exitCode\": 3,\n"
+        "                          \"message\": ...}}. Takes no query and no other option\n"
         "    --help, -h            show this help\n"
         "\n"
         "Exit codes:\n"
@@ -73,10 +77,13 @@ std::string dumpJson(const nlohmann::json& j, bool compact) {
     return compact ? j.dump() : j.dump(1, '\t');
 }
 
+nlohmann::json resultsAsJson(const Results& results, bool groupByChorale) {
+    if (groupByChorale) return choralesearch::resultsGroupedByChoraleToJson(results);
+    return choralesearch::resultsToJson(results);
+}
+
 void printJson(const Results& results, bool groupByChorale, bool compact) {
-    nlohmann::json j = groupByChorale ? choralesearch::resultsGroupedByChoraleToJson(results)
-                                       : choralesearch::resultsToJson(results);
-    std::cout << dumpJson(j, compact) << '\n';
+    std::cout << dumpJson(resultsAsJson(results, groupByChorale), compact) << '\n';
     std::cerr << results.size() << " match(es)\n";
 }
 
@@ -123,6 +130,47 @@ void printStats(const Results& results, bool compact) {
     std::cerr << results.size() << " match(es)\n";
 }
 
+Results runQueries(const CorpusSearch& search, const nlohmann::json& j) {
+    if (j.is_array()) return search.run(choralesearch::queryArrayFromJson(j));
+    return search.run(choralesearch::queryFromJson(j));
+}
+
+struct Failure {
+    int exitCode;
+    std::string message;
+};
+
+// The exception being handled, as the exit code and the message the tool fails with.
+Failure currentFailure() {
+    try {
+        throw;
+    } catch (const nlohmann::json::exception& e) {
+        return {kExitInvalidArgumentError, std::string("invalid JSON: ") + e.what()};
+    } catch (const std::invalid_argument& e) {
+        return {kExitValidationError, e.what()};
+    } catch (const std::exception& e) {
+        return {kExitError, e.what()};
+    }
+}
+
+int serve(CorpusSearch& search) {
+    for (std::string line; std::getline(std::cin, line);) {
+        nlohmann::json answer;
+        try {
+            const nlohmann::json request = nlohmann::json::parse(line);
+            // Reads the corpus for the first request, after that the files that changed.
+            search.loadCorpus();
+            const Results results = runQueries(search, request.at("query"));
+            answer["results"] = resultsAsJson(results, request.value("groupByChorale", false));
+        } catch (...) {
+            const Failure failure = currentFailure();
+            answer = {{"error", {{"exitCode", failure.exitCode}, {"message", failure.message}}}};
+        }
+        std::cout << answer.dump() << std::endl;
+    }
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -140,6 +188,7 @@ int main(int argc, char** argv) {
     bool stats = false;
     bool progress = false;
     bool compactOutput = false;
+    bool serveRequests = false;
 
     for (int i = 2; i < argc; ++i) {
         std::string arg = argv[i];
@@ -155,6 +204,7 @@ int main(int argc, char** argv) {
             else if (arg == "--stats") { stats = true; }
             else if (arg == "--compact-output") { compactOutput = true; }
             else if (arg == "--progress") { progress = true; }
+            else if (arg == "--serve") { serveRequests = true; }
             else if (arg == "--help" || arg == "-h") { printUsage(argv[0]); return 0; }
             else {
                 std::cerr << "Unknown option: " << arg << "\n";
@@ -164,6 +214,21 @@ int main(int argc, char** argv) {
         } catch (const std::exception& e) {
             std::cerr << "Error: " << e.what() << "\n";
             return kExitInvalidArgumentError;
+        }
+    }
+
+    if (serveRequests) {
+        if (argc != 3) {
+            std::cerr << "Error: --serve takes no query and no other option\n\n";
+            printUsage(argv[0]);
+            return kExitInvalidArgumentError;
+        }
+        try {
+            CorpusSearch search(corpusDir);
+            return serve(search);
+        } catch (...) {
+            std::cerr << "Error: " << currentFailure().message << "\n";
+            return kExitError;
         }
     }
 
@@ -209,14 +274,7 @@ int main(int argc, char** argv) {
         }
         CorpusSearch search(corpusDir);
         if (progress) search.setProgressCallback(choralesearch::progressToStderr());
-        Results results;
-        if (j.is_array()) {
-            std::vector<Query> queries = choralesearch::queryArrayFromJson(j);
-            results = search.run(queries);
-        } else {
-            Query query = choralesearch::queryFromJson(j);
-            results = search.run(query);
-        }
+        const Results results = runQueries(search, j);
 
         if (stats) {
             printStats(results, compactOutput); // stats are always JSON
@@ -225,15 +283,10 @@ int main(int argc, char** argv) {
         } else {
             printTable(results);
         }
-    } catch (const nlohmann::json::exception& e) {
-        std::cerr << "Error: invalid JSON: " << e.what() << "\n";
-        return kExitInvalidArgumentError;
-    } catch (const std::invalid_argument& e) {
-        std::cerr << "Error: " << e.what() << "\n";
-        return kExitValidationError;
-    } catch (const std::exception& e) {
-        std::cerr << "Error: " << e.what() << "\n";
-        return kExitError;
+    } catch (...) {
+        const Failure failure = currentFailure();
+        std::cerr << "Error: " << failure.message << "\n";
+        return failure.exitCode;
     }
 
     return 0;

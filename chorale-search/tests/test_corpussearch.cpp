@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -169,6 +170,59 @@ TEST_CASE(run_searches_a_single_file_used_as_the_corpus_root) {
     auto results = search.run(q);
     REQUIRE(results.size() == 6u);
     CHECK_EQ(results[0].choraleId, std::string("chor029"));
+}
+
+TEST_CASE(run_finds_in_a_loaded_corpus_what_it_finds_in_the_files) {
+    auto fixturesDir = std::filesystem::path(FIXTURE_CHORALE("chor029")).parent_path();
+    Query q{
+        .feature = "kern",
+        .voices = "soprano",
+        .pattern = {PatternPosition{.keys = {{"fermata", {"true"}}}}},
+    };
+    CorpusSearch fromFiles(fixturesDir);
+    CorpusSearch loaded(fixturesDir);
+    loaded.loadCorpus();
+
+    const auto expected = fromFiles.run(q);
+    for (int run = 0; run < 2; ++run) {
+        const auto results = loaded.run(q);
+        REQUIRE(results.size() == expected.size());
+        for (std::size_t i = 0; i < results.size(); ++i) {
+            CHECK_EQ(results[i].choraleId, expected[i].choraleId);
+            CHECK_EQ(results[i].startLineNumber, expected[i].startLineNumber);
+        }
+    }
+}
+
+TEST_CASE(a_loaded_corpus_changes_only_when_it_is_loaded_again) {
+    namespace fs = std::filesystem;
+    const fs::path corpus = minitest::tempFile("corpus");
+    fs::create_directories(corpus);
+    fs::copy_file(FIXTURE_CHORALE("chor029"), corpus / "chor029.krn");
+    Query q{
+        .feature = "kern",
+        .voices = "soprano",
+        .pattern = {PatternPosition{.keys = {{"fermata", {"true"}}}}},
+    };
+    CorpusSearch search(corpus);
+    search.loadCorpus();
+    CHECK_EQ(search.run(q).size(), std::size_t{6});
+
+    fs::copy_file(FIXTURE_CHORALE("chor001"), corpus / "chor001.krn");
+    CHECK_EQ(search.run(q).size(), std::size_t{6});
+    search.loadCorpus();
+    CHECK_EQ(search.run(q).size(), std::size_t{12});
+
+    // chor006 has 4 fermatas in the soprano.
+    const auto before = fs::last_write_time(corpus / "chor029.krn");
+    fs::copy_file(FIXTURE_CHORALE("chor006"), corpus / "chor029.krn", fs::copy_options::overwrite_existing);
+    fs::last_write_time(corpus / "chor029.krn", before + std::chrono::seconds(1));
+    search.loadCorpus();
+    CHECK_EQ(search.run(q).size(), std::size_t{10});
+
+    fs::remove(corpus / "chor001.krn");
+    search.loadCorpus();
+    CHECK_EQ(search.run(q).size(), std::size_t{4});
 }
 
 TEST_CASE(run_aggregates_matches_across_every_file_in_a_directory_corpus_root) {

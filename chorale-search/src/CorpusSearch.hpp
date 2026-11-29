@@ -3,6 +3,9 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <map>
+#include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -38,6 +41,10 @@ public:
     // A corpus with the computed spines (make corpus) searches far faster, see HumdrumChorale.
     explicit CorpusSearch(std::filesystem::path corpusRoot);
 
+    // Loads every chorale and keeps it, so that the runs after it read no file. Called again, it reads the files
+    // that changed since.
+    void loadCorpus();
+
     // Called after every chorale file a run has gone through, for the progress of a long run.
     // The library reports and leaves it to the caller what to do with it.
     void setProgressCallback(ProgressCallback callback) { m_onProgress = std::move(callback); }
@@ -63,7 +70,16 @@ public:
 private:
     std::filesystem::path m_corpusRoot;
     ProgressCallback m_onProgress;
+    struct LoadedChorale {
+        std::filesystem::file_time_type modifiedAt;
+        std::shared_ptr<const HumdrumChorale> chorale;
+    };
+    std::optional<std::map<std::filesystem::path, LoadedChorale>> m_loadedChoralesByFile;
+
     std::vector<std::filesystem::path> findChoraleFiles() const;
+    // The files of a run: those of the loaded corpus, else those found.
+    std::vector<std::filesystem::path> choraleFiles() const;
+    std::shared_ptr<const HumdrumChorale> chorale(const std::filesystem::path& file) const;
     void reportProgress(std::size_t choralesSearched, std::size_t choralesTotal, const std::string& choraleId,
                         std::size_t matchesSoFar) const;
 };
