@@ -4,9 +4,31 @@
 #include <map>
 #include <utility>
 
+#include "PatternKeys.hpp"
 #include "PatternRepeat.hpp"
 
 namespace choralesearch {
+
+namespace {
+
+bool asksForFbValue(const std::vector<PatternPosition>& pattern) {
+    return std::any_of(pattern.begin(), pattern.end(), [](const PatternPosition& position) {
+        const bool inOwnKeys = std::any_of(position.keys.begin(), position.keys.end(), [](const auto& key) {
+            const bool chord = std::any_of(key.second.begin(), key.second.end(), [](const PatternValue& value) { return value.text != "*"; });
+            return chord && findPatternKey(key.first).is(PatternKeyId::Fb);
+        });
+        return inOwnKeys || asksForFbValue(position.subPattern);
+    });
+}
+
+bool asksForFbValueWithoutExactChord(const Query& query) {
+    if (!query.fbCompareExactChord && asksForFbValue(query.pattern)) return true;
+    return std::any_of(query.simultaneousWith.begin(), query.simultaneousWith.end(), [&](const SimultaneousGroup& group) {
+        return !group.fbCompareExactChord.value_or(query.fbCompareExactChord) && asksForFbValue(group.pattern);
+    });
+}
+
+} // namespace
 
 GroupMatchQueryBuilder::GroupMatchQueryBuilder(const Query& searchQuery, const MatchNotes& notes)
     : m_searchQuery(searchQuery), m_notes(notes), m_query(searchQuery), m_keepsPositions(searchQuery.durationAllowSplitNotes) {
@@ -104,6 +126,11 @@ void GroupMatchQueryBuilder::askForPatternPositions(const FeatureRead& read, con
             if (!m_searchQuery.pattern[position].keys.count("duration")) m_askable = false;
         }
         return;
+    }
+    // The chord of a group is asked for exactly, which the fb values of the search would be too.
+    if (read.feature == "fb" && !m_searchQuery.fbCompareExactChord) {
+        if (asksForFbValueWithoutExactChord(m_searchQuery)) m_askable = false;
+        m_query.fbCompareExactChord = true;
     }
     for (std::size_t i = 0; i < positions.size() && m_askable; ++i) {
         if (values[i].empty()) {

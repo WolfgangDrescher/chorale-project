@@ -31,9 +31,9 @@ struct Categories {
 
 // One feature a level reads at every match, named as in the JSON of a group query.
 struct FeatureRead {
-    // deg, mint, metweight, duration or a hint pair such as hint-14.
+    // deg, mint, metweight, duration, fb, key, keyDeg, mode or a hint pair such as hint-14.
     std::string feature;
-    // A part of its value: direction, number or interval of mint, number of a hint pair; empty for all.
+    // A part of its value: direction, number or interval of mint, numbers of fb, number of a hint pair; empty for all.
     std::string part;
 
     // The positions of the pattern it is read at, from 0; empty for all.
@@ -59,6 +59,8 @@ struct FeatureRead {
 // One level of a grouping: the matches are grouped by what its reads find.
 struct GroupingLevel {
     std::vector<FeatureRead> reads;
+    // "read" lists the values of each read in turn, "position" those of each position, "auto" as suits the reads.
+    std::string labelGrouping = "auto";
     // Which groups are kept; the matches of the others are counted as omitted.
     std::optional<std::size_t> maxGroupCount;
     std::size_t minMatchCount = 1;
@@ -75,6 +77,8 @@ struct GroupQueryVariant {
     bool ignoreQuality = false; // for every read
     // Keys added to the positions of the pattern: [{}, {"phrase": "end"}].
     nlohmann::json pattern = nlohmann::json::array();
+    // Fields added to the chorale filter of the query: {"startMode": "major"}.
+    nlohmann::json choraleFilter = nlohmann::json::object();
 };
 
 // How many examples each group shows. With maxCount up to that many, 0 for none; without it, one

@@ -82,11 +82,45 @@ TEST_CASE(a_read_names_a_part_of_mint_or_of_a_hint_pair) {
     CHECK_THROWS(parse("!mint"));
 }
 
+TEST_CASE(a_read_names_the_key_of_a_note_or_its_chord) {
+    const auto parse = [](const char* feature) {
+        return choralesearch::groupQueryFromJson(nlohmann::json::parse(std::string(R"({
+            "query": { "feature": "deg", "voices": "bass", "pattern": [{ "keyChange": true }] },
+            "groupBy": [{ "reads": [{ "feature": ")") + feature + "\" }] }]}"));
+    };
+    CHECK_NOTHROW(parse("key"));
+    CHECK_NOTHROW(parse("keyDeg"));
+    CHECK_NOTHROW(parse("mode"));
+    CHECK_NOTHROW(parse("fb"));
+    CHECK_EQ(parse("fb.numbers").levels[0].reads[0].key(), std::string("fb.numbers"));
+    CHECK_THROWS(parse("fb.quality"));
+    CHECK_THROWS(parse("keyChange"));
+}
+
+TEST_CASE(a_level_is_labelled_by_position_only_where_its_reads_share_their_positions) {
+    const auto parse = [](const char* level) {
+        return choralesearch::groupQueryFromJson(nlohmann::json::parse(std::string(R"({
+            "query": { "feature": "deg", "voices": "soprano", "pattern": [{ "deg": "*" }, { "deg": "*" }] },
+            "groupBy": [)") + level + "]}"));
+    };
+    CHECK_NOTHROW(parse(R"({ "reads": [{ "feature": "deg" }, { "feature": "metweight" }], "labelGrouping": "position" })"));
+    CHECK_NOTHROW(parse(R"({ "reads": [{ "feature": "deg" }, { "feature": "metweight", "positions": [1] }], "labelGrouping": "read" })"));
+    CHECK_THROWS(parse(R"({ "reads": [{ "feature": "deg" }, { "feature": "metweight", "positions": [1] }], "labelGrouping": "position" })"));
+    CHECK_THROWS(parse(R"({ "reads": [{ "feature": "deg" }, { "feature": "deg", "notesOfVoice": "bass" }], "labelGrouping": "position" })"));
+    CHECK_THROWS(parse(R"({ "reads": [{ "feature": "deg" }], "labelGrouping": "note" })"));
+}
+
 TEST_CASE(a_variant_is_an_object_of_the_keys_it_knows) {
     CHECK_THROWS(choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
         "query": { "feature": "mint", "voices": "soprano", "pattern": [{ "mint": "*" }] },
         "groupBy": [{ "reads": [{ "feature": "mint" }] }],
         "variants": { "ignoreRhythm": { "ignoreRhythm": true } }
+    })")));
+    // The chorale filter of a variant is checked as that of a query.
+    CHECK_THROWS(choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
+        "query": { "feature": "mint", "voices": "soprano", "pattern": [{ "mint": "*" }] },
+        "groupBy": [{ "reads": [{ "feature": "mint" }] }],
+        "variants": { "major": { "choraleFilter": { "startMode": "happy" } } }
     })")));
     // A variant is an object, whatever its name.
     CHECK_THROWS(choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({

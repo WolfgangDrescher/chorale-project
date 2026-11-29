@@ -215,3 +215,42 @@ TEST_CASE(a_repeat_of_varying_length_or_skipped_overlaps_leave_the_groups_with_t
         CHECK_EQ(listed, root.groups[0].matchCount);
     }
 }
+
+TEST_CASE(the_key_of_a_group_is_asked_for_by_its_degree_and_its_mode) {
+    const GroupQuery groupQuery = choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
+        "query": { "feature": "key", "pattern": [{}, { "keyChange": true }] },
+        "groupBy": [{ "reads": [{ "feature": "keyDeg" }, { "feature": "mode" }] }]
+    })"));
+    CorpusSearch search(FIXTURES_DIR);
+    const Group root = choralesearch::groupMatchesInCorpus(search, groupQuery);
+    REQUIRE(root.groups.front().query.has_value());
+    CHECK(choralesearch::verifyGroupMatchQueries(search, root).empty());
+}
+
+TEST_CASE(the_chord_of_a_group_is_asked_for_exactly) {
+    // Asked for by its figures alone, "6 3" is found in a chord of "6 5 3" too.
+    const GroupQuery groupQuery = choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
+        "query": { "feature": "deg", "voices": "bass", "pattern": [{ "keyChange": true }] },
+        "groupBy": [{ "reads": [{ "feature": "deg" }] }, { "reads": [{ "feature": "fb.numbers" }] }]
+    })"));
+    CorpusSearch search(FIXTURES_DIR);
+    const Group root = choralesearch::groupMatchesInCorpus(search, groupQuery);
+    REQUIRE(root.groups.front().groups.front().query.has_value());
+    CHECK(root.groups.front().groups.front().query->fbCompareExactChord);
+    CHECK(choralesearch::verifyGroupMatchQueries(search, root).empty());
+}
+
+TEST_CASE(a_search_for_a_chord_by_its_figures_alone_leaves_the_chords_read_without_a_query) {
+    const auto queryOfFirstGroup = [](const char* query) {
+        const GroupQuery groupQuery = choralesearch::groupQueryFromJson(nlohmann::json::parse(
+            std::string(R"({"query": )") + query + R"(, "groupBy": [{ "reads": [{ "feature": "fb.numbers" }] }]})"));
+        CorpusSearch search(FIXTURES_DIR);
+        const Group root = choralesearch::groupMatchesInCorpus(search, groupQuery);
+        return root.groups.empty() ? std::nullopt : root.groups.front().query;
+    };
+    // Exactly, the "6" of the search would no longer find the "6 3" of the group.
+    CHECK(!queryOfFirstGroup(R"({ "feature": "deg", "voices": "bass", "pattern": [{ "fb": "6" }, { "keyChange": true }] })").has_value());
+    CHECK(queryOfFirstGroup(R"({ "feature": "deg", "voices": "bass", "pattern": [{ "fb": "*" }, { "keyChange": true }] })").has_value());
+    CHECK(queryOfFirstGroup(R"({ "feature": "deg", "voices": "bass", "fbCompareExactChord": true,
+                                 "pattern": [{ "fb": "6 3" }, { "keyChange": true }] })").has_value());
+}

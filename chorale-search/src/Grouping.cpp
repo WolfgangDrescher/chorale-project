@@ -1,8 +1,10 @@
 #include "Grouping.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <map>
 #include <set>
+#include <sstream>
 #include <utility>
 
 #include "AttributeMatcher.hpp"
@@ -115,12 +117,17 @@ std::string valueAt(const FeatureRead& read, const FoundMatch& match, std::size_
     if (read.feature == "duration") return match.durationOfNoteAt(position);
     const std::size_t line = match.lineAt(position);
     if (read.feature == "mint" && match.query.metweightSkipUnclassified) return intervalAsSearched(match, line);
+    if (read.feature == "key" || read.feature == "keyDeg" || read.feature == "mode") {
+        const KeyContext* keyContext = match.chorale.keyContextAtLine(static_cast<int>(line));
+        if (!keyContext) return "";
+        return read.feature == "key" ? keyContext->key : read.feature == "keyDeg" ? keyContext->keyDeg : keyContext->mode;
+    }
     if (read.voice) {
         hum::HTp token = match.chorale.soundingTokenAtLine(read.feature, *read.voice, static_cast<int>(line));
         return token ? std::string(*token) : "";
     }
-    // The hint pair spines belong to the bass.
-    const std::size_t spineVoice = isHintPairFeature(read.feature) ? 1 : match.result.voice;
+    // The spines of the hint pairs and of fb belong to the bass.
+    const std::size_t spineVoice = isHintPairFeature(read.feature) || read.feature == "fb" ? 1 : match.result.voice;
     hum::HTp token = match.chorale.tokenAtLine(read.feature, spineVoice, static_cast<int>(line));
     return token ? std::string(*token) : "";
 }
@@ -134,6 +141,14 @@ std::string partOfValue(const FeatureRead& read, const std::string& value) {
         if (read.part == "direction") return interval->direction.empty() ? kNoDirection : interval->direction;
         if (read.part == "number") return interval->number;
         return interval->quality + interval->number;
+    }
+    if (read.feature == "fb") { // the numbers of its figures
+        std::string numbers;
+        std::istringstream figures(value);
+        for (std::string figure; figures >> figure;) {
+            if (const std::optional<FbValue> parsed = parseFbValue(figure)) numbers += (numbers.empty() ? "" : " ") + parsed->figure;
+        }
+        return numbers;
     }
     const std::optional<FbValue> interval = parseFbValue(value); // the number of a hint pair
     return interval ? interval->figure : "";
@@ -208,12 +223,38 @@ std::string joinedValues(const std::vector<std::string>& shownValues) {
     return text;
 }
 
-// The values of each read in turn: "-M2 +m2 · s w".
+// A key as a Roman numeral, small where its mode has a minor third: "V", "vi", "♭III", "i (dorian)".
+std::string keyAsNumeral(const std::string& keyDeg, const std::string& mode) {
+    static const std::vector<std::string> numerals = {"I", "II", "III", "IV", "V", "VI", "VII"};
+    if (keyDeg.empty() || keyDeg.front() < '1' || keyDeg.front() > '7') return kUndefinedKey;
+    std::string numeral = numerals[static_cast<std::size_t>(keyDeg.front() - '1')];
+    const bool minorThird = mode == "minor" || mode == "dorian" || mode == "phrygian" || mode == "locrian";
+    if (minorThird) std::transform(numeral.begin(), numeral.end(), numeral.begin(), [](unsigned char c) { return std::tolower(c); });
+    std::string alteration;
+    for (char sign : keyDeg.substr(1)) alteration += sign == '-' ? "♭" : "♯";
+    return alteration + numeral + (mode == "major" || mode == "minor" ? "" : " (" + mode + ")");
+}
+
+// The keys a level reads by keyDeg and mode at the same positions, from one to the next: "I → vi".
+std::optional<std::string> labelOfKeys(const std::vector<FeatureRead>& reads, const LevelValues& values) {
+    if (reads.size() != 2 || reads[0].feature != "keyDeg" || reads[1].feature != "mode") return std::nullopt;
+    if (reads[0].positions != reads[1].positions || !reads[0].categories.empty() || !reads[1].categories.empty()) return std::nullopt;
+    std::string label;
+    for (std::size_t i = 0; i < values[0].size() && i < values[1].size(); ++i) {
+        label += (label.empty() ? "" : " → ") + keyAsNumeral(values[0][i], values[1][i]);
+    }
+    return label;
+}
+
+// The values of each read in turn: "-M2 +m2 · s w"; chords, of several figures each, set apart: "6 5 3, 5 3".
 std::string labelByRead(const std::vector<FeatureRead>& reads, const LevelValues& values) {
     std::string label;
     for (std::size_t r = 0; r < values.size(); ++r) {
         std::vector<std::string> shownValues;
-        for (const std::string& value : values[r]) shownValues.push_back(valueAsShown(reads[r], value));
+        for (const std::string& value : values[r]) {
+            if (reads[r].feature == "fb" && !shownValues.empty()) shownValues.back() += ",";
+            shownValues.push_back(valueAsShown(reads[r], value));
+        }
         label += (label.empty() ? "" : " · ") + joinedValues(shownValues);
     }
     return label;
@@ -237,8 +278,26 @@ std::string labelFollowingNotes(const std::vector<FeatureRead>& reads, const Lev
     return joinedValues(shownValues);
 }
 
+// The values of each position in turn, those of its reads joined: "7:6 3 · 1:5 3", and from key to key "1:minor → 5:major".
+std::string labelByPosition(const std::vector<FeatureRead>& reads, const LevelValues& values) {
+    const bool readsKeys = std::any_of(reads.begin(), reads.end(), [](const FeatureRead& read) { return read.feature == "keyDeg"; });
+    std::string label;
+    for (std::size_t i = 0; i < values.front().size(); ++i) {
+        std::string atPosition;
+        for (std::size_t r = 0; r < values.size() && i < values[r].size(); ++r) {
+            atPosition += (atPosition.empty() ? "" : ":") + valueAsShown(reads[r], values[r][i]);
+        }
+        label += (label.empty() ? "" : readsKeys ? " → " : " · ") + atPosition;
+    }
+    return label;
+}
+
 // The label of a group: its values as shown, following `notes` where a read of the durations lets them.
-std::string labelOf(const std::vector<FeatureRead>& reads, const LevelValues& values, const MatchNotes& notes) {
+std::string labelOf(const GroupingLevel& level, const LevelValues& values, const MatchNotes& notes) {
+    const std::vector<FeatureRead>& reads = level.reads;
+    if (level.labelGrouping == "position") return labelByPosition(reads, values);
+    if (level.labelGrouping == "read") return labelByRead(reads, values);
+    if (const std::optional<std::string> keys = labelOfKeys(reads, values)) return *keys;
     const auto readsDurations = [](const FeatureRead& read) { return read.feature == "duration"; };
     const auto readsNotesOfVoice = [](const FeatureRead& read) { return read.notesOfVoice.has_value(); };
     const bool followsNotes = !notes.noteIndexOfPosition.empty() && std::any_of(reads.begin(), reads.end(), readsDurations) &&
@@ -321,7 +380,7 @@ void addMembers(Group& group, const GroupQuery& groupQuery, const Matches& match
     const std::vector<const Matches*> members = mostFrequentFirst(byWrittenValues);
     for (const Matches* member : members) {
         const LevelValues& values = member->front()->writtenValuesByLevel[level - 1];
-        group.members.push_back({values, labelOf(ownLevel.reads, values, {}), member->size(), choraleCountOf(*member),
+        group.members.push_back({values, labelOf(ownLevel, values, {}), member->size(), choraleCountOf(*member),
                                  queryOfMember(groupQuery, *member, level)});
         if (!group.members.back().query) group.members.back().matches = resultsOf(*member);
     }
@@ -330,7 +389,7 @@ void addMembers(Group& group, const GroupQuery& groupQuery, const Matches& match
     if (!readsCategories) {
         LevelValues spelling = group.members.front().values;
         for (std::vector<std::string>& values : spelling) values = withoutHeldNotes(values);
-        group.label = labelOf(ownLevel.reads, spelling, {});
+        group.label = labelOf(ownLevel, spelling, {});
     }
     // A group of one value is its own member, unless the member tells something the group does not.
     if (group.members.size() == 1 && group.members.front().label == group.label) {
@@ -383,7 +442,7 @@ Group buildGroup(const GroupQuery& groupQuery, const Matches& matches, std::size
         const GroupingLevel& ownLevel = groupQuery.levels[level - 1];
         const MatchReading& first = *matches.front();
         group.values = first.valuesByLevel[level - 1];
-        group.label = labelOf(ownLevel.reads, group.values, first.notes);
+        group.label = labelOf(ownLevel, group.values, first.notes);
         group.query = queryOfGroup(groupQuery, matches, level);
         if (anyReadGroupsSeveralValues(ownLevel.reads)) addMembers(group, groupQuery, matches, level);
         const bool everyMemberAsked = !group.members.empty() && std::all_of(group.members.begin(), group.members.end(),
@@ -428,6 +487,7 @@ FoundMatch::FoundMatch(const HumdrumChorale& chorale, const Query& query, const 
 }
 
 std::size_t FoundMatch::lastLine() const {
+    if (query.feature == "key") return result.endLineNumber; // a key region ends lines after its onset
     for (std::size_t p = result.positionOnsets.size(); p-- > 0;) {
         const PositionOnset& onset = result.positionOnsets[p];
         if (onset.onsetCount == 0) continue;
@@ -476,11 +536,12 @@ void validateReadPositions(const GroupQuery& groupQuery) {
 GroupQuery applyVariant(const GroupQuery& groupQuery, const GroupQueryVariant& variant) {
     GroupQuery varied = groupQuery;
     varied.variants.clear();
-    if (!variant.pattern.empty()) {
+    if (!variant.pattern.empty() || !variant.choraleFilter.empty()) {
         nlohmann::json query = queryToJson(groupQuery.query);
         for (std::size_t position = 0; position < variant.pattern.size(); ++position) {
             for (const auto& [key, value] : variant.pattern[position].items()) query["pattern"][position][key] = value;
         }
+        for (const auto& [field, value] : variant.choraleFilter.items()) query["choraleFilter"][field] = value;
         varied.query = queryFromJson(query);
         validateReadPositions(varied);
     }

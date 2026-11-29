@@ -416,3 +416,123 @@ TEST_CASE(max_group_count_keeps_the_most_frequent_groups_and_counts_the_rest) {
 }
 
 TEST_MAIN()
+
+TEST_CASE(key_regions_are_grouped_by_the_degree_and_the_mode_of_their_key) {
+    const GroupQuery groupQuery = choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
+        "query": { "feature": "key", "pattern": [{ "keyChange": true }] },
+        "groupBy": [{ "reads": [{ "feature": "keyDeg" }, { "feature": "mode" }] }]
+    })"));
+    CorpusSearch search(FIXTURES_DIR);
+    const Group root = choralesearch::groupMatchesInCorpus(search, groupQuery);
+    const auto dominant = std::find_if(root.groups.begin(), root.groups.end(), [](const Group& group) {
+        return group.values == choralesearch::LevelValues{{"5"}, {"major"}};
+    });
+    REQUIRE(dominant != root.groups.end());
+    CHECK_EQ(dominant->label, std::string("V"));
+    CHECK_EQ(dominant->matchCount, std::size_t{4});
+}
+
+TEST_CASE(keys_read_by_degree_and_mode_are_labelled_as_roman_numerals_from_one_to_the_next) {
+    const GroupQuery groupQuery = choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
+        "query": { "feature": "key", "pattern": [{}, { "keyChange": true }] },
+        "groupBy": [{ "reads": [{ "feature": "keyDeg" }, { "feature": "mode" }] }]
+    })"));
+    CorpusSearch search(FIXTURES_DIR);
+    const Group root = choralesearch::groupMatchesInCorpus(search, groupQuery);
+    const auto labelOf = [&](const choralesearch::LevelValues& values) {
+        const auto group = std::find_if(root.groups.begin(), root.groups.end(), [&](const Group& group) { return group.values == values; });
+        return group == root.groups.end() ? std::string() : group->label;
+    };
+    // A key with a minor third is written small.
+    CHECK_EQ(labelOf({{"1", "6"}, {"major", "minor"}}), std::string("I → vi"));
+    CHECK_EQ(labelOf({{"5", "1"}, {"major", "major"}}), std::string("V → I"));
+}
+
+TEST_CASE(the_example_of_a_key_region_shows_the_whole_region) {
+    const GroupQuery groupQuery = choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
+        "query": { "feature": "key", "choraleFilter": { "ids": 1 }, "pattern": [{ "keyChange": true, "keyDeg": "1" }] },
+        "groupBy": [{ "reads": [{ "feature": "key" }] }]
+    })"));
+    CorpusSearch search(FIXTURES_DIR);
+    const Group root = choralesearch::groupMatchesInCorpus(search, groupQuery);
+    REQUIRE(!root.groups.empty());
+    REQUIRE(!root.groups.front().examples.empty());
+    // chor001 returns to G major on line 80 and leaves it on line 89.
+    CHECK_EQ(root.groups.front().examples.front().startLine, std::size_t{80});
+    CHECK_EQ(root.groups.front().examples.front().endLine, std::size_t{88});
+}
+
+TEST_CASE(a_chord_is_read_by_its_figures_or_by_their_numbers) {
+    const auto mostFrequentChord = [](const char* feature) {
+        const GroupQuery groupQuery = choralesearch::groupQueryFromJson(nlohmann::json::parse(std::string(R"({
+            "query": { "feature": "deg", "voices": "bass", "pattern": [{ "deg": "7", "keyChange": true }] },
+            "groupBy": [{ "reads": [{ "feature": ")") + feature + "\" }] }]}"));
+        CorpusSearch search(FIXTURES_DIR);
+        const Group root = choralesearch::groupMatchesInCorpus(search, groupQuery);
+        return root.groups.empty() ? std::string() : root.groups.front().label;
+    };
+    CHECK_EQ(mostFrequentChord("fb"), std::string("m6 m3"));
+    CHECK_EQ(mostFrequentChord("fb.numbers"), std::string("6 3"));
+}
+
+TEST_CASE(a_level_is_labelled_by_its_reads_or_by_its_positions) {
+    const auto labelOfFromTonicToDominant = [](const std::string& labelGrouping) {
+        const GroupQuery groupQuery = choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
+            "query": { "feature": "key", "pattern": [{}, { "keyChange": true }] },
+            "groupBy": [{ "reads": [{ "feature": "keyDeg" }, { "feature": "mode" }])" + labelGrouping + "}]}"));
+        CorpusSearch search(FIXTURES_DIR);
+        const Group root = choralesearch::groupMatchesInCorpus(search, groupQuery);
+        const auto group = std::find_if(root.groups.begin(), root.groups.end(), [](const Group& group) {
+            return group.values == choralesearch::LevelValues{{"1", "5"}, {"major", "major"}};
+        });
+        return group == root.groups.end() ? std::string() : group->label;
+    };
+    CHECK_EQ(labelOfFromTonicToDominant(R"(, "labelGrouping": "read")"), std::string("1 5 · major major"));
+    CHECK_EQ(labelOfFromTonicToDominant(R"(, "labelGrouping": "position")"), std::string("1:major → 5:major"));
+    CHECK_EQ(labelOfFromTonicToDominant(R"(, "labelGrouping": "auto")"), std::string("I → V"));
+    CHECK_EQ(labelOfFromTonicToDominant(""), std::string("I → V"));
+
+    // Only a step from key to key is an arrow.
+    const GroupQuery chords = choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
+        "query": { "feature": "deg", "voices": "bass", "pattern": [{ "deg": "7" }, { "deg": "1", "fermata": true }] },
+        "groupBy": [{ "reads": [{ "feature": "deg" }, { "feature": "fb.numbers" }], "labelGrouping": "position" }]
+    })"));
+    CorpusSearch search(FIXTURES_DIR);
+    const Group root = choralesearch::groupMatchesInCorpus(search, chords);
+    REQUIRE(!root.groups.empty());
+    CHECK_EQ(root.groups.front().label, std::string("7:6 5 3 · 1:5 3"));
+}
+
+TEST_CASE(the_chords_of_a_read_are_set_apart_by_a_comma) {
+    const GroupQuery groupQuery = choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
+        "query": { "feature": "deg", "voices": "bass", "pattern": [{ "deg": "7" }, { "deg": "1", "fermata": true }] },
+        "groupBy": [{ "reads": [{ "feature": "deg" }, { "feature": "fb.numbers" }] }]
+    })"));
+    CorpusSearch search(FIXTURES_DIR);
+    const Group root = choralesearch::groupMatchesInCorpus(search, groupQuery);
+    REQUIRE(!root.groups.empty());
+    CHECK_EQ(root.groups.front().label, std::string("7 1 · 6 5 3, 5 3"));
+}
+
+TEST_CASE(a_variant_adds_fields_to_the_chorale_filter_of_the_query) {
+    const GroupQuery groupQuery = choralesearch::groupQueryFromJson(nlohmann::json::parse(R"({
+        "query": { "feature": "key", "choraleFilter": { "meter": "4/4" }, "pattern": [{ "key": "*" }] },
+        "groupBy": [{ "reads": [{ "feature": "keyDeg" }, { "feature": "mode" }] }],
+        "variants": {
+            "major": { "choraleFilter": { "startMode": "major" } },
+            "notMajor": { "choraleFilter": { "startMode": ["minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian"] } }
+        }
+    })"));
+    REQUIRE(groupQuery.variants.size() == 2u);
+    CorpusSearch search(FIXTURES_DIR);
+    const Group all = choralesearch::groupMatchesInCorpus(search, groupQuery);
+    std::size_t matches = 0;
+    for (const auto& variant : groupQuery.variants) {
+        const Group root = choralesearch::groupMatchesInCorpus(search, choralesearch::applyVariant(groupQuery, variant));
+        CHECK(root.matchCount > 0u);
+        CHECK(choralesearch::verifyGroupMatchQueries(search, root).empty());
+        matches += root.matchCount;
+    }
+    // The filter of the query stays, so the chorales of both variants are those of the query.
+    CHECK_EQ(matches, all.matchCount);
+}

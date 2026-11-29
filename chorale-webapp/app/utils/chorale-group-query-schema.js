@@ -19,6 +19,11 @@ const readFeatureDescriptions = {
     'mint.interval': 'The melodic interval without its direction.',
     'metweight': 'The metric weight of the note.',
     'duration': 'The duration of the note.',
+    'fb': 'The chord above the bass, as the intervals of its figures.',
+    'fb.numbers': 'The chord above the bass, as the numbers of its figures.',
+    'key': 'The key the note is in, as the score writes it.',
+    'keyDeg': 'The scale degree of that key in relation to the starting key.',
+    'mode': 'The mode of that key.',
     ...Object.fromEntries(Object.entries(hintPairVoices).map(([pair, voices]) => [pair, `The interval between ${voices}.`])),
     ...Object.fromEntries(Object.entries(hintPairVoices).map(([pair, voices]) => [`${pair}.number`, `The number of the interval between ${voices}.`])),
 };
@@ -29,7 +34,7 @@ const readFeatureSchema = {
     type: 'string',
     enum: Object.keys(readFeatureDescriptions),
     enumDescriptions: Object.values(readFeatureDescriptions),
-    description: 'What is read: deg, mint, metweight, duration or a voice pair such as hint-14, or a part of mint or of a voice pair such as mint.direction.',
+    description: 'What is read: deg, mint, metweight, duration, fb, key, keyDeg, mode or a voice pair such as hint-14, or a part of mint, of fb or of a voice pair such as mint.direction.',
 };
 
 const countSchema = (description) => ({ type: 'integer', minimum: 0, description });
@@ -113,6 +118,13 @@ const levelSchema = {
             items: readSchema,
             description: 'What the level reads at every match. The values of all its reads together make a group.',
         },
+        labelGrouping: {
+            type: 'string',
+            enum: ['auto', 'read', 'position'],
+            enumDescriptions: ['As suits the reads: keyDeg and mode as Roman numerals ("III → i"), with durations note by note, else as "read".', 'The values of each read in turn: "7 1 · 6 5 3, 5 3".', 'The values of each position in turn: "7:6 5 3 · 1:5 3", and with keyDeg from key to key: "1:major → 5:major". Every read reads the same positions, none with notesOfVoice.'],
+            default: 'auto',
+            description: 'How the groups are named: which of the values a level reads stand together.',
+        },
         maxGroupCount: countSchema('Keep this many groups, the most frequent.'),
         minMatchCount: countSchema('Keep only groups with at least this many matches (default 1).'),
     },
@@ -130,6 +142,10 @@ const variantSchema = {
             type: 'array',
             items: { ...patternPositionSchema, minProperties: 0 },
             description: 'Keys added to the pattern of the query, position by position: [{}, { "phrase": "end" }] adds "phrase" to the second position. At most as long as the pattern.',
+        },
+        choraleFilter: {
+            ...singleQuerySchema.properties.choraleFilter,
+            description: 'Fields added to the chorale filter of the query: { "startMode": "major" } counts only the chorales that start in major.',
         },
     },
 };

@@ -90,11 +90,12 @@ FeatureRead featureReadFromJson(const nlohmann::json& j, const std::vector<Patte
     read.feature = lookup.baseKey;
     read.part = lookup.partName();
     const bool knownFeature = read.feature == "deg" || read.feature == "mint" || read.feature == "metweight" ||
-                              read.feature == "duration" || isHintPairFeature(read.feature);
-    const bool knownPart = lookup.patternKeyPart || key.find('.') == std::string::npos; // of these, only mint and the hint pairs have parts
+                              read.feature == "duration" || read.feature == "fb" || read.feature == "key" ||
+                              read.feature == "keyDeg" || read.feature == "mode" || isHintPairFeature(read.feature);
+    const bool knownPart = lookup.patternKeyPart || key.find('.') == std::string::npos; // of these, only mint, fb and the hint pairs have parts
     if (!knownFeature || !knownPart || lookup.negated) {
-        throw std::invalid_argument(fieldLocation("feature", context) + " must be deg, mint, metweight, duration or a hint pair, " +
-                                    "or a part of mint or of a hint pair such as mint.direction, got '" + key + "'");
+        throw std::invalid_argument(fieldLocation("feature", context) + " must be deg, mint, metweight, duration, fb, key, keyDeg, mode " +
+                                    "or a hint pair, or a part of mint, of fb or of a hint pair such as mint.direction, got '" + key + "'");
     }
     if (j.contains("positions")) read.positions = positionsFromJson(j["positions"], pattern, fieldLocation("positions", context));
     if (j.contains("notesOfVoice")) {
@@ -124,13 +125,25 @@ FeatureRead featureReadFromJson(const nlohmann::json& j, const std::vector<Patte
 }
 
 GroupingLevel groupingLevelFromJson(const nlohmann::json& j, const std::vector<PatternPosition>& pattern, const std::string& context) {
-    rejectUnknownKeys(j, {"reads", "maxGroupCount", "minMatchCount"}, context);
+    rejectUnknownKeys(j, {"reads", "labelGrouping", "maxGroupCount", "minMatchCount"}, context);
     if (!j.contains("reads") || !j["reads"].is_array() || j["reads"].empty()) {
         throw std::invalid_argument(fieldLocation("reads", context) + " must be a non-empty array");
     }
     GroupingLevel level;
     for (std::size_t i = 0; i < j["reads"].size(); ++i) {
         level.reads.push_back(featureReadFromJson(j["reads"][i], pattern, "'reads[" + std::to_string(i) + "]' of " + context));
+    }
+    if (j.contains("labelGrouping")) {
+        const std::string where = fieldLocation("labelGrouping", context);
+        const bool known = j["labelGrouping"] == "auto" || j["labelGrouping"] == "read" || j["labelGrouping"] == "position";
+        if (!known) throw std::invalid_argument(where + " must be \"auto\", \"read\" or \"position\"");
+        level.labelGrouping = j["labelGrouping"].get<std::string>();
+        const bool readAtTheSamePositions = std::all_of(level.reads.begin(), level.reads.end(), [&](const FeatureRead& read) {
+            return !read.notesOfVoice && read.positions == level.reads.front().positions;
+        });
+        if (level.labelGrouping == "position" && !readAtTheSamePositions) {
+            throw std::invalid_argument(where + " \"position\" needs every read at the same 'positions', and none with 'notesOfVoice'");
+        }
     }
     if (j.contains("maxGroupCount")) level.maxGroupCount = countFromJson(j["maxGroupCount"], fieldLocation("maxGroupCount", context));
     if (j.contains("minMatchCount")) level.minMatchCount = countFromJson(j["minMatchCount"], fieldLocation("minMatchCount", context));
@@ -145,10 +158,10 @@ ExampleSettings exampleSettingsFromJson(const nlohmann::json& j, const std::stri
     return settings;
 }
 
-// {"ignoreQuality": true, "pattern": [{...}, ...]}
+// {"ignoreQuality": true, "pattern": [{...}, ...], "choraleFilter": {...}}
 GroupQueryVariant groupQueryVariantFromJson(const std::string& name, const nlohmann::json& j, std::size_t positionCount) {
     const std::string context = "variant '" + name + "' in GroupQuery JSON";
-    rejectUnknownKeys(j, {"ignoreQuality", "pattern"}, context);
+    rejectUnknownKeys(j, {"ignoreQuality", "pattern", "choraleFilter"}, context);
     GroupQueryVariant variant;
     variant.name = name;
     variant.ignoreQuality = booleanFromJson(j, "ignoreQuality", context);
@@ -160,6 +173,10 @@ GroupQueryVariant groupQueryVariantFromJson(const std::string& name, const nlohm
                                         "pattern of the query at most (" + std::to_string(positionCount) + ")");
         }
         variant.pattern = pattern;
+    }
+    if (j.contains("choraleFilter")) {
+        if (!j["choraleFilter"].is_object()) throw std::invalid_argument(fieldLocation("choraleFilter", context) + " must be an object");
+        variant.choraleFilter = j["choraleFilter"];
     }
     return variant;
 }
