@@ -90,6 +90,18 @@ add_library(chorale_core STATIC
 target_compile_options(chorale_core PRIVATE ${WARNING_FLAGS})
 target_link_libraries(chorale_core PUBLIC chorale_query chorale_generation)
 
+# glibc is slow at allocating from several threads: with jemalloc a search takes half the time.
+# Linked statically, so the tools need nothing installed where they run.
+option(USE_JEMALLOC "Link the tools with jemalloc if it is installed" ON)
+if(USE_JEMALLOC AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_library(JEMALLOC_LIBRARY NAMES libjemalloc_pic.a libjemalloc.a)
+endif()
+if(JEMALLOC_LIBRARY)
+    message(STATUS "Tools use jemalloc: ${JEMALLOC_LIBRARY}")
+else()
+    message(STATUS "Tools use the allocator of the system")
+endif()
+
 add_executable(chorale-search cli/chorale-search.cpp)
 target_link_libraries(chorale-search PRIVATE chorale_core)
 
@@ -108,6 +120,12 @@ target_link_libraries(chorale-group PRIVATE chorale_core)
 add_executable(chorale-generate cli/chorale-generate.cpp)
 target_compile_options(chorale-generate PRIVATE ${WARNING_FLAGS})
 target_link_libraries(chorale-generate PRIVATE chorale_generation)
+
+if(JEMALLOC_LIBRARY)
+    foreach(tool chorale-search chorale-segment chorale-check chorale-info chorale-group chorale-generate)
+        target_link_libraries(${tool} PRIVATE ${JEMALLOC_LIBRARY} ${CMAKE_DL_LIBS})
+    endforeach()
+endif()
 
 install(TARGETS chorale-search chorale-segment chorale-check chorale-info chorale-group RUNTIME DESTINATION bin)
 

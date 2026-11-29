@@ -40,6 +40,8 @@ part-writing errors such as parallel fifths and octaves.
 
 * A C++20 compiler, CMake (3.16 or newer), and `make`
 * `jq`, `curl` and `tar` (used to download the pinned C++ dependencies)
+* Optional, on Linux: the static library of jemalloc (`libjemalloc-dev` on
+  Debian and Ubuntu), which makes a search about twice as fast
 * Node.js and npm (a current LTS release)
 
 

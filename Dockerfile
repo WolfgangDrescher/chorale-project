@@ -19,7 +19,7 @@ ARG NODE=22
 # chorale-search/deps.json.
 FROM debian:${DEBIAN}-slim AS toolchain
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential cmake jq curl ca-certificates \
+    && apt-get install -y --no-install-recommends build-essential cmake jq curl ca-certificates libjemalloc-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
 COPY chorale-search chorale-search
