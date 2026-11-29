@@ -12,7 +12,8 @@ project for humans; this file adds what an agent needs to change it safely.
   tests in `tests/`.
 * `chorale-webapp/`: Nuxt 4 with Nuxt UI, Nuxt Content, Pinia, i18n and Verovio.
   The endpoints in `server/api/` run the binaries of `chorale-search/build/`
-  through `server/utils/cli-endpoint.js`.
+  through `server/utils/cli-endpoint.js`. The search keeps one
+  `chorale-search --serve` running, see `server/utils/search-server.js`.
 * `chorale-tools/`: Nitro service that runs the same tools in Docker. The webapp
   forwards to it when `CHORALE_TOOLS_URL` is set
   (`server/middleware/tools-proxy.js`).

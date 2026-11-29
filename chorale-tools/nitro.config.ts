@@ -15,7 +15,7 @@ export default defineNitroConfig({
         handler: `${webappServer}/api/${name}.js`,
     })),
     // What the endpoints use without importing it (runCliTool, the errors,
-    // ...). Only this file of the webapp's utils, since the others bring in the
-    // PDF and MEI export.
-    imports: { dirs: [`${webappServer}/utils/cli-endpoint.js`] },
+    // ...). Only these files of the webapp's utils, since the others bring in
+    // the PDF and MEI export.
+    imports: { dirs: [`${webappServer}/utils/cli-endpoint.js`, `${webappServer}/utils/search-server.js`] },
 });
