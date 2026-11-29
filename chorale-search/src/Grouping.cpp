@@ -76,6 +76,7 @@ std::vector<std::string> notesInOwnRhythm(const FeatureRead& read, const FoundMa
     bool attacksFirstNote = false;
     bool attacksLastNote = false;
     for (const auto& onset : onsetsSeenBySearch(match.chorale, read.feature, *read.notesOfVoice, match.query)) {
+        if (onset.token->isNull()) continue; // a note of an undefined key, which has no degree
         const auto line = static_cast<std::size_t>(onset.token->getLineNumber());
         if (line < match.firstLine()) continue;
         if (line > match.lastLine()) break;

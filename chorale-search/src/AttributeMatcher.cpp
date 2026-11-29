@@ -1120,14 +1120,24 @@ std::vector<AttributeMatcher::Onset> AttributeMatcher::onsetsOfDrivingFeature(co
     hum::HTp drivingStart = chorale.spine(m_drivingFeature, effectiveVoice(m_drivingFeature, voice));
     if (!drivingStart) return onsets;
 
+    // **deg has no token under an undefined key and a token lasts until the next one: the notes are walked all
+    // the same, without a degree, and say how long they last.
+    hum::HTp kernSpineOfWalkedVoice = m_drivingFeatureId == PatternKeyId::Deg ? chorale.spine(kKernKey, voice) : nullptr;
+    const auto soundingDuration = [&](hum::HTp tok) {
+        hum::HTp note = tokenBesideOnLine(tok, kernSpineOfWalkedVoice);
+        return (note ? note : tok)->getTiedDuration();
+    };
+
     std::vector<hum::HTp> tokens;
     for (hum::HTp t = drivingStart->getNextToken(); t; t = t->getNextToken()) {
-        if (t->getOwner()->isData() && !t->isNull() && !t->isSecondaryTiedNote()) tokens.push_back(t);
+        if (!t->getOwner()->isData()) continue;
+        hum::HTp attack = t->isNull() ? tokenBesideOnLine(t, kernSpineOfWalkedVoice) : t;
+        if (attack && !attack->isSecondaryTiedNote()) tokens.push_back(t);
     }
     onsets.reserve(tokens.size());
 
     if (!m_options.metweightSkipUnclassified) {
-        for (hum::HTp tok : tokens) onsets.push_back(Onset{.token = tok, .duration = tok->getTiedDuration(), .lastToken = tok});
+        for (hum::HTp tok : tokens) onsets.push_back(Onset{.token = tok, .duration = soundingDuration(tok), .lastToken = tok});
         return onsets;
     }
 
@@ -1152,12 +1162,12 @@ std::vector<AttributeMatcher::Onset> AttributeMatcher::onsetsOfDrivingFeature(co
                            std::string(*metweightTok) == kUnclassifiedMetweight;
 
         if (ornamental) {
-            onsets.back().duration += tok->getTiedDuration();
+            onsets.back().duration += soundingDuration(tok);
             skippedSincePreviousOnset = true;
             continue;
         }
 
-        Onset onset{.token = tok, .duration = tok->getTiedDuration(), .lastToken = tok};
+        Onset onset{.token = tok, .duration = soundingDuration(tok), .lastToken = tok};
         if (skippedSincePreviousOnset && lastSoundingNote && isSoundingNote) {
             std::string interval = mintIntervalToken(lastSoundingNote, kernTok);
             if (!interval.empty()) onset.mint = interval;
@@ -1191,7 +1201,10 @@ std::optional<AttributeMatcher::KeyValue> AttributeMatcher::valueOfKey(const Hum
     // An ornament was skipped in front of this onset, so the spine's own token states the interval out of that
     // ornament rather than out of the note the pattern is stepping off -- see buildOnsets().
     if (id == PatternKeyId::Mint && onset.mint) return KeyValue{*onset.mint};
-    if (key == m_drivingFeature) return KeyValue{std::string(*tok), tok};
+    if (key == m_drivingFeature) {
+        if (tok->isNull()) return std::nullopt; // a note of an undefined key, which has no degree
+        return KeyValue{std::string(*tok), tok};
+    }
     // "hint-2": the interval between whichever voice is currently being searched and voice 2 specifically.
     const std::optional<std::string> spine = id == PatternKeyId::HintVoice ? resolveHintRelativeKey(key, voice) : key;
     hum::HTp valTok = spine ? lookupToken(chorale, effectiveVoice(*spine, voice), lineNumber, *spine) : nullptr;
@@ -1291,9 +1304,12 @@ std::optional<bool> AttributeMatcher::matchKey(const HumdrumChorale& chorale, st
         // Any value, but a value: an undefined key has no mode and no degree.
         matched = keyContextValue(chorale, lineNumber, positionKey.patternKey->id).has_value();
     } else if (isWildcard(allowed)) {
-        // Any value, but a value: a pair's spine has no token where the other voice rests.
-        const bool otherSpine = positionKey.patternKey && positionKey.patternKey->driving && key != m_drivingFeature;
-        matched = !otherSpine || lookupToken(chorale, effectiveVoice(key, voice), lineNumber, key) != nullptr;
+        // Any value, but a value: a pair's spine has no token where the other voice rests, **deg none under an
+        // undefined key.
+        const bool isSpine = positionKey.patternKey && positionKey.patternKey->driving;
+        const bool hasValue = key == m_drivingFeature ? !tok->isNull()
+                                                      : lookupToken(chorale, effectiveVoice(key, voice), lineNumber, key) != nullptr;
+        matched = !isSpine || hasValue;
     } else if (positionKey.is(PatternKeyId::HintPairWildcard)) {
         // "hint-*4"/"hint-1*"/"hint-**": true if ANY pair matching the digit pattern
         // currently satisfies the value, e.g. "is any voice a 10th above the soprano

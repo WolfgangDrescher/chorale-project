@@ -49,6 +49,7 @@ std::vector<Onset> onsetsBetween(const HumdrumChorale& chorale, const std::strin
     if (metweightSkipUnclassified) {
         const AttributeMatcher matcher(feature, {}, MatcherOptions{.metweightSkipUnclassified = true});
         for (const Onset& onset : matcher.buildOnsets(chorale, voice)) {
+            if (onset.token->isNull()) continue; // a note of an undefined key, which has no degree
             hum::HumNum position = onset.token->getDurationFromStart();
             if (position < from) continue;
             if (position >= until) break;

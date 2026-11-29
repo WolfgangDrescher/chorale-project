@@ -2558,6 +2558,55 @@ TEST_CASE(matcher_driven_by_key_rejects_what_a_region_cannot_be_asked) {
     CHECK_THROWS(AttributeMatcher("key", {{.keys = {{"key", {"*"}}}}}, skip));
 }
 
+TEST_CASE(matcher_driven_by_deg_walks_the_notes_of_an_undefined_key) {
+    // The degrees as humlib's deg writes them: none under the undefined key of lines 6 and 7, and none for the tied
+    // part of the last note.
+    std::istringstream score("**kern\t**deg\n*G:\t*G:\n4e\t6\n4f#\t7\n*?:\t*?:\n4a\t.\n4b;\t.\n*D:\t*D:\n4c#\t7\n[4d\t1\n4d]\t.\n*-\t*-\n");
+    HumdrumChorale chorale(score, "undefined", false);
+    auto linesDrivenByDeg = [&](const std::vector<PatternPosition>& pattern) {
+        std::vector<std::size_t> lines;
+        for (const auto& m : AttributeMatcher("deg", pattern).findAll(chorale, 1)) lines.push_back(m.startLineNumber);
+        return lines;
+    };
+    using Lines = std::vector<std::size_t>;
+    // The tied part of the last note is no note of its own.
+    CHECK_EQ(linesDrivenByDeg({{.keys = {{"kern", {"*"}}}}}), (Lines{3, 4, 6, 7, 9, 10}));
+    // Two notes with the notes of the undefined key between them do not follow each other.
+    CHECK_EQ(linesDrivenByDeg({{.keys = {{"deg", {"7"}}}}, {.keys = {{"deg", {"7"}}}}}), Lines{});
+    CHECK_EQ(linesDrivenByDeg({{.keys = {{"fermata", {"true"}}}}, {.keys = {{"deg", {"7"}}, {"keyChange", {"true"}}}}}), (Lines{7}));
+}
+
+TEST_CASE(matcher_driven_by_deg_finds_no_degree_at_a_note_of_an_undefined_key) {
+    // The degrees as humlib's deg writes them: none under the undefined key of lines 6 and 7, and none for the tied
+    // part of the last note.
+    std::istringstream score("**kern\t**deg\n*G:\t*G:\n4e\t6\n4f#\t7\n*?:\t*?:\n4a\t.\n4b;\t.\n*D:\t*D:\n4c#\t7\n[4d\t1\n4d]\t.\n*-\t*-\n");
+    HumdrumChorale chorale(score, "undefined", false);
+    auto linesDrivenByDeg = [&](const std::vector<PatternPosition>& pattern) {
+        std::vector<std::size_t> lines;
+        for (const auto& m : AttributeMatcher("deg", pattern).findAll(chorale, 1)) lines.push_back(m.startLineNumber);
+        return lines;
+    };
+    using Lines = std::vector<std::size_t>;
+    CHECK_EQ(linesDrivenByDeg({{.keys = {{"deg", {"*"}}}}}), (Lines{3, 4, 9, 10}));
+    CHECK_EQ(linesDrivenByDeg({{.keys = {{"!deg", {"7"}}}}}), (Lines{3, 10}));
+    CHECK_EQ(linesDrivenByDeg({{.keys = {{"key", {"?"}}}}}), (Lines{6, 7}));
+}
+
+TEST_CASE(matcher_driven_by_deg_measures_a_note_before_an_undefined_key_by_itself) {
+    // The degrees as humlib's deg writes them: none under the undefined key of lines 6 and 7, and none for the tied
+    // part of the last note.
+    std::istringstream score("**kern\t**deg\n*G:\t*G:\n4e\t6\n4f#\t7\n*?:\t*?:\n4a\t.\n4b;\t.\n*D:\t*D:\n4c#\t7\n[4d\t1\n4d]\t.\n*-\t*-\n");
+    HumdrumChorale chorale(score, "undefined", false);
+    auto linesDrivenByDeg = [&](const std::vector<PatternPosition>& pattern) {
+        std::vector<std::size_t> lines;
+        for (const auto& m : AttributeMatcher("deg", pattern).findAll(chorale, 1)) lines.push_back(m.startLineNumber);
+        return lines;
+    };
+    using Lines = std::vector<std::size_t>;
+    CHECK_EQ(linesDrivenByDeg({{.keys = {{"deg", {"7"}}, {"duration", {"4"}}}}}), (Lines{4, 9}));
+    CHECK_EQ(linesDrivenByDeg({{.keys = {{"deg", {"1"}}, {"duration", {"2"}}}}}), (Lines{10}));
+}
+
 TEST_MAIN()
 
 
