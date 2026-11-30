@@ -45,7 +45,8 @@ void printUsage(const char* argv0) {
         "    --serve               keep the corpus loaded and answer one request per line of\n"
         "                          stdin, {\"query\": ..., \"groupByChorale\": true}, with one line\n"
         "                          on stdout: {\"results\": ...} or {\"error\": {\"exitCode\": 3,\n"
-        "                          \"message\": ...}}. Takes no query and no other option\n"
+        "                          \"message\": ...}}, with the \"id\" of the request if it has\n"
+        "                          one. Takes no query and no other option\n"
         "    --help, -h            show this help\n"
         "\n"
         "Exit codes:\n"
@@ -156,8 +157,10 @@ Failure currentFailure() {
 int serve(CorpusSearch& search) {
     for (std::string line; std::getline(std::cin, line);) {
         nlohmann::json answer;
+        nlohmann::json requestId;
         try {
             const nlohmann::json request = nlohmann::json::parse(line);
+            requestId = request.value("id", nlohmann::json());
             // Reads the corpus for the first request, after that the files that changed.
             search.loadCorpus();
             const Results results = runQueries(search, request.at("query"));
@@ -166,6 +169,8 @@ int serve(CorpusSearch& search) {
             const Failure failure = currentFailure();
             answer = {{"error", {{"exitCode", failure.exitCode}, {"message", failure.message}}}};
         }
+        // Lets the caller check that the answer is to its request.
+        if (!requestId.is_null()) answer["id"] = requestId;
         std::cout << answer.dump() << std::endl;
     }
     return 0;

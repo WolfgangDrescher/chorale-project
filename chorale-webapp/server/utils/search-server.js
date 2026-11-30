@@ -1,8 +1,9 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { statSync } from 'node:fs';
 import {
-    DEFAULT_TIMEOUT, MAX_STDOUT_BYTES, ResponseTooLargeError, ServiceUnavailableError, ToolFailedError,
-    ToolTimeoutError, parseToolJsonOutput,
+    DEFAULT_TIMEOUT, InvalidToolOutputError, MAX_STDOUT_BYTES, ResponseTooLargeError, ServiceUnavailableError,
+    ToolFailedError, ToolTimeoutError,
 } from './cli-endpoint.js';
 
 const TOOL_NAME = 'chorale-search';
@@ -93,13 +94,26 @@ function currentServer() {
     return server;
 }
 
+// The answers come in the order of the requests. One that is not to this request means the order is
+// lost and the answers after it would go to the wrong searches, so the process goes.
+function answerToRequest(id, line, answering) {
+    let answer = null;
+    try {
+        answer = JSON.parse(line);
+    } catch {}
+    if (answer?.id === id) return answer;
+    answering.kill();
+    throw new InvalidToolOutputError(`The ${TOOL_NAME} tool answered another request`);
+}
+
 // Searches the corpus with the chorale-search that keeps it loaded. Resolves with the results as
 // chorale-search groups them by chorale, plus durationMs. `exitCodeErrors` and `overflowHint` are
 // those of runCliTool.
 export function searchLoadedCorpus({ query, exitCodeErrors = {}, overflowHint, timeout = DEFAULT_TIMEOUT }) {
     const startedAt = performance.now();
+    const id = randomUUID();
+    const target = currentServer();
     return new Promise((resolve, reject) => {
-        const target = currentServer();
         clearTimeout(target.idleTimer);
 
         const request = {
@@ -123,9 +137,9 @@ export function searchLoadedCorpus({ query, exitCodeErrors = {}, overflowHint, t
         };
 
         target.pending.push(request);
-        target.write(JSON.stringify({ query, groupByChorale: true }));
+        target.write(JSON.stringify({ id, query, groupByChorale: true }));
     }).then((line) => {
-        const answer = parseToolJsonOutput(line, TOOL_NAME);
+        const answer = answerToRequest(id, line, target);
         if (answer.error) {
             const { exitCode, message } = answer.error;
             const toError = exitCodeErrors[exitCode];

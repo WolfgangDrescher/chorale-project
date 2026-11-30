@@ -274,6 +274,25 @@ TEST_CASE(cli_serve_answers_every_request_with_one_line) {
     CHECK_EQ(answers[3]["results"]["chor029"].size(), std::size_t{6});
 }
 
+TEST_CASE(cli_serve_answers_with_the_id_of_the_request) {
+    auto result = runCli({fixturesDir(), "--serve"}, {
+        R"({"id":7,"query":{"feature":"kern","voices":"soprano","pattern":[{"fermata":true}]}})",
+        R"({"id":"second","query":{"feature":"nope"}})",
+        R"({"query":{"feature":"nope"}})",
+    });
+    REQUIRE(result.exitCode == 0);
+
+    std::vector<nlohmann::json> answers;
+    std::istringstream lines(result.stdOut);
+    for (std::string line; std::getline(lines, line);) answers.push_back(nlohmann::json::parse(line));
+    REQUIRE(answers.size() == 3u);
+    CHECK_EQ(answers[0]["id"].get<int>(), 7);
+    CHECK(answers[0].contains("results"));
+    CHECK_EQ(answers[1]["id"].get<std::string>(), std::string("second"));
+    CHECK(answers[1].contains("error"));
+    CHECK(!answers[2].contains("id"));
+}
+
 TEST_CASE(cli_serve_with_a_query_is_rejected) {
     auto result = runCli({fixturesDir(), "--serve", "--query", R"({"feature":"kern","pattern":[{"kern":"*"}]})"});
     CHECK_EQ(result.exitCode, 2);
