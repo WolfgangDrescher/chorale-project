@@ -275,14 +275,17 @@ Rules:
   Leave out commits nobody notices (refactoring, build, dependencies) and small details few notice.
   Rather fewer changes: also merge small changes of one area, e.g. two fixes of keyboard shortcuts.
 - text: one or two short sentences in precise words that name what the visitor sees or does.
-  No circular wording like "repeat with \`repeat\`". Give an example of new query syntax, e.g. \`"@1": { "deg": "5" }\`.
+  No circular wording like "repeat with \`repeat\`" and no clipped list at the end of a sentence, each part is a clause of its own.
+  At most two code spans. Say what a new key is (a key of a pattern, an option, a read of a group query) and name it alone,
+  \`regolaChord\` rather than \`"regolaChord": true\`. Show JSON only where the value matters, e.g. \`"@1": { "deg": "5" }\`.
 - type: feature (new), improvement (an existing feature got better) or fix (a bug was fixed), also when the commit does not say "Fix".
 - commits: hashes in single quotes, e.g. ['114e9dc', '0a893bd'], or YAML reads 1733249 as a number.
 - github (optional): issues or pull requests in single quotes, '#12' in this repository or 'owner/repo#12' in another one, e.g. ['#2', 'rism-digital/verovio#4515'] for a bug fixed in Verovio.
   Take the references given with the commits of a change. If a pull request closes an issue, reference only the issue, not both.
-- to (optional): the path of the page that shows the change, e.g. /chorale, /search, /chorale-analysis, /lessons, /docs,
-  only for a new page, a new docs page or something fundamentally new on a page.
+- to (optional): the path of a new page or a new docs page, e.g. /grouping or /docs/repetitions,
+  not of an existing page that got something new, such as /chorale.
 - Below the front matter a short Markdown paragraph may introduce a larger new feature without repeating the description. Otherwise leave it empty.
+  It links a page it names, e.g. [Grouping](/grouping), and wraps at 80 characters.
 - No em dashes (U+2014).
 ${example ? `\nThe last entry as an example:\n\n${example.trim()}\n` : ''}
 The commits since the last entry (hash, date, subject, body, changed files):
