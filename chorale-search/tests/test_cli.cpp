@@ -293,6 +293,29 @@ TEST_CASE(cli_serve_answers_with_the_id_of_the_request) {
     CHECK(!answers[2].contains("id"));
 }
 
+TEST_CASE(cli_serve_reports_progress_before_the_answer_where_asked) {
+    const std::string fermatas = R"("query":{"feature":"kern","voices":"soprano","pattern":[{"fermata":true}]})";
+    auto result = runCli({fixturesDir(), "--serve"}, {
+        R"({"id":1,"progress":true,)" + fermatas + "}",
+        R"({"id":2,)" + fermatas + "}",
+    });
+    REQUIRE(result.exitCode == 0);
+
+    std::vector<nlohmann::json> lines;
+    std::istringstream output(result.stdOut);
+    for (std::string line; std::getline(output, line);) lines.push_back(nlohmann::json::parse(line));
+    REQUIRE(lines.size() == 10u); // 8 fixture chorales, then the answer, then the answer of the second request
+    for (std::size_t i = 0; i < 8; ++i) {
+        CHECK_EQ(lines[i]["event"].get<std::string>(), std::string("search-progress"));
+        CHECK_EQ(lines[i]["id"].get<int>(), 1);
+        CHECK_EQ(lines[i]["choralesSearched"].get<std::size_t>(), i + 1);
+    }
+    CHECK(lines[8].contains("results"));
+    CHECK_EQ(lines[8]["id"].get<int>(), 1);
+    CHECK(lines[9].contains("results"));
+    CHECK_EQ(lines[9]["id"].get<int>(), 2);
+}
+
 TEST_CASE(cli_serve_with_a_query_is_rejected) {
     auto result = runCli({fixturesDir(), "--serve", "--query", R"({"feature":"kern","pattern":[{"kern":"*"}]})"});
     CHECK_EQ(result.exitCode, 2);

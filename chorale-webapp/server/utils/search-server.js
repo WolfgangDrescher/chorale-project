@@ -29,7 +29,7 @@ function modifiedAt(file) {
 }
 
 // A chorale-search that keeps the corpus loaded (--serve), about 400 MB. It answers its requests
-// in the order they were written, one line each.
+// in the order they were written, one line each, after the lines of its progress.
 function startServer() {
     const child = spawn(CHORALE_SEARCH_BIN, [CORPUS_DIR, '--serve'], { stdio: ['pipe', 'pipe', 'inherit'] });
     const started = { binModifiedAt: modifiedAt(CHORALE_SEARCH_BIN), pending: [], idleTimer: null };
@@ -47,16 +47,26 @@ function startServer() {
         if (lineBytes > MAX_STDOUT_BYTES) lineParts = [];
         else lineParts.push(part);
     };
+    const finishRequest = (request, finish, value) => {
+        started.pending.shift();
+        request.settle(finish, value);
+        if (IDLE_TIMEOUT && !started.pending.length) started.idleTimer = setTimeout(started.stop, IDLE_TIMEOUT);
+    };
     const finishLine = () => {
-        const request = started.pending.shift();
+        const request = started.pending[0];
         const tooLarge = lineBytes > MAX_STDOUT_BYTES;
         const line = Buffer.concat(lineParts).toString('utf8');
         lineParts = [];
         lineBytes = 0;
         if (!request) return;
-        if (tooLarge) request.settle(request.reject, request.tooLargeError());
-        else request.settle(request.resolve, line);
-        if (IDLE_TIMEOUT && !started.pending.length) started.idleTimer = setTimeout(started.stop, IDLE_TIMEOUT);
+        if (tooLarge) return finishRequest(request, request.reject, request.tooLargeError());
+        try {
+            const { id, ...message } = request.read(line);
+            if (message.event) request.onEvent?.(message);
+            else finishRequest(request, request.resolve, message);
+        } catch (e) {
+            finishRequest(request, request.reject, e);
+        }
     };
 
     child.stdout.on('data', (chunk) => {
@@ -94,22 +104,22 @@ function currentServer() {
     return server;
 }
 
-// The answers come in the order of the requests. One that is not to this request means the order is
-// lost and the answers after it would go to the wrong searches, so the process goes.
-function answerToRequest(id, line, answering) {
-    let answer = null;
+// The lines come in the order of the requests. One that is not to this request means the order is
+// lost and the lines after it would go to the wrong searches, so the process goes.
+function lineToRequest(id, line, answering) {
+    let message = null;
     try {
-        answer = JSON.parse(line);
+        message = JSON.parse(line);
     } catch {}
-    if (answer?.id === id) return answer;
+    if (message?.id === id) return message;
     answering.kill();
     throw new InvalidToolOutputError(`The ${TOOL_NAME} tool answered another request`);
 }
 
 // Searches the corpus with the chorale-search that keeps it loaded. Resolves with the results as
-// chorale-search groups them by chorale, plus durationMs. `exitCodeErrors` and `overflowHint` are
-// those of runCliTool.
-export function searchLoadedCorpus({ query, exitCodeErrors = {}, overflowHint, timeout = DEFAULT_TIMEOUT }) {
+// chorale-search groups them by chorale, plus durationMs. `exitCodeErrors`, `overflowHint` and
+// `onEvent` are those of runCliTool.
+export function searchLoadedCorpus({ query, exitCodeErrors = {}, overflowHint, timeout = DEFAULT_TIMEOUT, onEvent }) {
     const startedAt = performance.now();
     const id = randomUUID();
     const target = currentServer();
@@ -121,6 +131,8 @@ export function searchLoadedCorpus({ query, exitCodeErrors = {}, overflowHint, t
             timedOut: false,
             resolve,
             reject,
+            onEvent,
+            read: (line) => lineToRequest(id, line, target),
             tooLargeError: () => new ResponseTooLargeError(
                 `The ${TOOL_NAME} tool returned more than ${MAX_STDOUT_BYTES / 1024 / 1024} MB of results`,
                 overflowHint,
@@ -137,9 +149,8 @@ export function searchLoadedCorpus({ query, exitCodeErrors = {}, overflowHint, t
         };
 
         target.pending.push(request);
-        target.write(JSON.stringify({ id, query, groupByChorale: true }));
-    }).then((line) => {
-        const answer = answerToRequest(id, line, target);
+        target.write(JSON.stringify({ id, query, groupByChorale: true, progress: Boolean(onEvent) }));
+    }).then((answer) => {
         if (answer.error) {
             const { exitCode, message } = answer.error;
             const toError = exitCodeErrors[exitCode];

@@ -46,7 +46,8 @@ void printUsage(const char* argv0) {
         "                          stdin, {\"query\": ..., \"groupByChorale\": true}, with one line\n"
         "                          on stdout: {\"results\": ...} or {\"error\": {\"exitCode\": 3,\n"
         "                          \"message\": ...}}, with the \"id\" of the request if it has\n"
-        "                          one. Takes no query and no other option\n"
+        "                          one. With \"progress\": true the lines of --progress come\n"
+        "                          before it, on stdout. Takes no query and no other option\n"
         "    --help, -h            show this help\n"
         "\n"
         "Exit codes:\n"
@@ -154,6 +155,15 @@ Failure currentFailure() {
     }
 }
 
+// The events of --progress on stdout, each with the id of the request like its answer.
+choralesearch::ProgressCallback progressToStdout(const nlohmann::json& requestId) {
+    return [requestId](const choralesearch::SearchProgress& progress) {
+        nlohmann::ordered_json event = choralesearch::searchProgressEvent(progress);
+        if (!requestId.is_null()) event["id"] = requestId;
+        std::cout << event.dump() << std::endl;
+    };
+}
+
 int serve(CorpusSearch& search) {
     for (std::string line; std::getline(std::cin, line);) {
         nlohmann::json answer;
@@ -161,6 +171,8 @@ int serve(CorpusSearch& search) {
         try {
             const nlohmann::json request = nlohmann::json::parse(line);
             requestId = request.value("id", nlohmann::json());
+            const bool reportsProgress = request.value("progress", false);
+            search.setProgressCallback(reportsProgress ? progressToStdout(requestId) : choralesearch::ProgressCallback());
             // Reads the corpus for the first request, after that the files that changed.
             search.loadCorpus();
             const Results results = runQueries(search, request.at("query"));
