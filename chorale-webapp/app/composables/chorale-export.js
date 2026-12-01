@@ -1,4 +1,4 @@
-// The downloads of a chorale, or of a worksheet with only the cantus firmus written out: as a PDF to print or as MEI for notation programs.
+// The downloads of a chorale, or of a worksheet with only the cantus firmus or the outer voices written out: as a PDF to print or as MEI for notation programs.
 export function useChoraleExport(chorale) {
     const { t } = useI18n();
 
@@ -14,6 +14,7 @@ export function useChoraleExport(chorale) {
     ];
     const exportContentItems = computed(() => [
         { label: t('cantusFirmusOnly'), value: 'cantus-firmus' },
+        { label: t('outerVoices'), value: 'outer-voices' },
         { label: t('completeChorale'), value: 'complete' },
     ]);
     const exportVoicesItems = computed(() => [
@@ -45,7 +46,7 @@ export function useChoraleExport(chorale) {
     // Every combination there is, for trying them all out.
     function allExportLinks() {
         const links = [];
-        for (const content of ['cantus-firmus', 'complete']) {
+        for (const content of ['cantus-firmus', 'outer-voices', 'complete']) {
             for (const layout of ['score', 'piano']) {
                 for (const orientation of ['portrait', 'landscape']) links.push(exportLink({ format: 'pdf', content, layout, orientation }));
                 links.push(exportLink({ format: 'mei', content, layout, voices: '4' }));

@@ -322,6 +322,7 @@ download: Download
 exportFormat: Dateiformat
 exportContent: Inhalt
 cantusFirmusOnly: Nur Cantus firmus
+outerVoices: Außenstimmen
 completeChorale: Ganzer Choral
 exportVoices: Stimmen
 fourVoices: 4 Stimmen

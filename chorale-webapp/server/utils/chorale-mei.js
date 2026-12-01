@@ -6,10 +6,10 @@ import createVerovioModule from 'verovio/wasm-hum';
 // What a download can hold of a chorale:
 //   layout   score (the voices on staves of their own) or piano (a piano system)
 //   content  the cantus firmus (the top voice, and so the last **kern spine of the file) alone,
-//            with the other voices left empty, or the whole chorale
+//            or the outer voices, with the other voices left empty, or the whole chorale
 //   voices   all four, or two: the cantus firmus and the bass
 export const CHORALE_EXPORT_LAYOUTS = ['score', 'piano'];
-export const CHORALE_EXPORT_CONTENTS = ['cantus-firmus', 'complete'];
+export const CHORALE_EXPORT_CONTENTS = ['cantus-firmus', 'outer-voices', 'complete'];
 export const CHORALE_EXPORT_VOICES = ['4', '2'];
 
 // The generated kern files, which the page serves as public assets (see nuxt.config.ts).
@@ -115,13 +115,14 @@ function planRests(lines) {
     return plans;
 }
 
-// Turns every voice but the last (the cantus firmus) into rests, for a file to be imported into a
-// notation program. They are measure rests, see planRests.
-export function restOtherVoices(kern) {
+// Turns every voice but the last (the cantus firmus), or but the first and the last (the outer
+// voices), into rests, for a file to be imported into a notation program. They are measure rests,
+// see planRests.
+export function restOtherVoices(kern, { outerVoices = false } = {}) {
     const lines = kern.split('\n');
     const plans = planRests(lines);
     const voices = kernFieldIndices(lines);
-    const cantusFirmus = voices.at(-1);
+    const writtenOut = outerVoices ? [voices[0], voices.at(-1)] : [voices.at(-1)];
 
     return lines.map((line, lineIndex) => {
         if (!isDataLine(line)) return line;
@@ -130,7 +131,7 @@ export function restOtherVoices(kern) {
         const plan = plans.get(lineIndex);
 
         return tokens.map((token, index) => {
-            if (index === cantusFirmus || !voices.includes(index)) return token;
+            if (writtenOut.includes(index) || !voices.includes(index)) return token;
             if (plan) return plan.get(lineIndex) ?? '.';
             const note = token.match(NOTE_TOKEN);
             return note ? `${note[1]}r${token.includes(';') ? ';' : ''}` : token;
@@ -173,6 +174,7 @@ export function choraleFilters({ format, layout, content, voices, lyrics = false
     if (outerVoicesOnly) filters.push(OUTER_VOICES);
     // The voices of a MEI that are not written out are rests, see restOtherVoices.
     if (format === 'pdf' && cantusFirmusOnly) filters.push(...hideVoices(outerVoicesOnly ? '1' : '1-3'));
+    if (format === 'pdf' && content === 'outer-voices') filters.push(...hideVoices('2-3'));
     if (cantusFirmusOnly && layout === 'piano') filters.push(STEMS_UP);
     // The four voices share the two staves of a piano system.
     if (layout === 'piano' && !outerVoicesOnly) filters.push('satb2gs');

@@ -1,6 +1,6 @@
 import { queryCollection } from '@nuxt/content/server';
 
-// Downloads a chorale: /api/chorales/:id/export?format=pdf|mei&layout=score|piano&content=cantus-firmus|complete
+// Downloads a chorale: /api/chorales/:id/export?format=pdf|mei&layout=score|piano&content=cantus-firmus|outer-voices|complete
 // and, for the MEI, &voices=4|2, for the PDF &orientation=portrait|landscape, and &lyrics=true for the lyrics.
 // See chorale-mei.js for what the options mean.
 const FORMATS = ['pdf', 'mei'];
@@ -51,10 +51,10 @@ export default defineEventHandler(async (event) => {
         throw createError({ statusCode: 404, statusMessage: 'Page Not Found' });
     }
 
-    // The whole chorale goes out as it is. Of the cantus firmus alone, the other voices are hidden
-    // in a PDF (see choraleFilters), and rests in a file for a notation program.
+    // The whole chorale goes out as it is. Of the cantus firmus or the outer voices alone, the
+    // other voices are hidden in a PDF (see choraleFilters), and rests in a file for a notation program.
     const filters = choraleFilters({ format, layout, content, voices, lyrics: lyrics === 'true' });
-    const prepared = format === 'mei' && content === 'cantus-firmus' ? restOtherVoices(kern) : kern;
+    const prepared = format === 'mei' && content !== 'complete' ? restOtherVoices(kern, { outerVoices: content === 'outer-voices' }) : kern;
     const chorale = format === 'pdf' ? await findChorale(event, id) : null;
 
     setResponseHeader(event, 'Content-Type', CONTENT_TYPES[format]);

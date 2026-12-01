@@ -74,7 +74,7 @@ export default defineContentConfig({
                     chorales: z.array(z.string()),
                     export: z.object({
                         formats: z.array(z.enum(['pdf', 'mei'])).optional(),
-                        content: z.enum(['cantus-firmus', 'complete']).optional(),
+                        content: z.enum(['cantus-firmus', 'outer-voices', 'complete']).optional(),
                         layout: z.enum(['score', 'piano']).optional(),
                         voices: z.enum(['4', '2']).optional(),
                         orientation: z.enum(['portrait', 'landscape']).optional(),
