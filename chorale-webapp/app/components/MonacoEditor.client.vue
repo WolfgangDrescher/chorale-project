@@ -1,4 +1,5 @@
 <script setup>
+import { useClipboard, useMediaQuery } from '@vueuse/core';
 import * as monaco from 'monaco-editor';
 import { jsonDefaults } from 'monaco-editor/language/json/monaco.contribution';
 
@@ -34,16 +35,23 @@ const height = ref(props.minHeight);
 
 const monacoEl = ref();
 let editor = null;
+const hasSelection = ref(false);
+
+// As an edit rather than setValue, which would clear the undo stack: a query loaded or handed over
+// can be undone like typing.
+function replaceText(range, text) {
+    editor.pushUndoStop();
+    editor.executeEdits('chorale-webapp', [{ range, text }]);
+    editor.pushUndoStop();
+}
+
+function replaceAll(text) {
+    replaceText(editor.getModel().getFullModelRange(), text);
+}
 
 watch(modelValue, (newValue) => {
     if (!editor) return;
-    if (newValue !== editor.getValue()) {
-        // As an edit rather than setValue, which would clear the undo stack: a query loaded or handed
-        // over can be undone like typing.
-        editor.pushUndoStop();
-        editor.executeEdits('modelValue', [{ range: editor.getModel().getFullModelRange(), text: newValue ?? '' }]);
-        editor.pushUndoStop();
-    }
+    if (newValue !== editor.getValue()) replaceAll(newValue ?? '');
 });
 
 onMounted(() => {
@@ -79,6 +87,7 @@ onMounted(() => {
             theme: 'vs-dark',
         }, props.options));
         editor.getModel().onDidChangeContent(() => modelValue.value = editor.getValue());
+        editor.onDidChangeCursorSelection(({ selection }) => hasSelection.value = !selection.isEmpty());
 
         if (props.maxHeight) {
             const fitHeightToContent = () => {
@@ -103,13 +112,76 @@ onMounted(() => {
         }
     });
 });
+
+// On a touch screen Monaco can neither select all text nor paste from outside the editor.
+const isTouchScreen = useMediaQuery('(pointer: coarse)');
+// Unsupported outside a secure context, e.g. on a phone that opens the dev server over http.
+const { isSupported: canReadClipboard } = useClipboard();
+const toast = useToast();
+const { t } = useI18n();
+
+function offerUndo(title, icon, previousQuery) {
+    toast.add({
+        title,
+        icon,
+        actions: [{
+            label: t('undo'),
+            color: 'neutral',
+            variant: 'outline',
+            onClick: () => replaceAll(previousQuery),
+        }],
+    });
+}
+
+async function paste() {
+    let text;
+    try {
+        text = await navigator.clipboard.readText();
+    } catch {
+        toast.add({ title: t('pasteQueryFailed'), color: 'error', icon: 'lucide:clipboard-x' });
+        return;
+    }
+    const previousQuery = editor.getValue();
+    const pastesOverSelection = hasSelection.value;
+    if (pastesOverSelection) replaceText(editor.getSelection(), text);
+    else replaceAll(text);
+    offerUndo(t(pastesOverSelection ? 'selectionPasted' : 'queryPasted'), 'lucide:clipboard-paste', previousQuery);
+}
+
+function clear() {
+    const previousQuery = editor.getValue();
+    replaceAll('');
+    offerUndo(t('queryCleared'), 'lucide:eraser', previousQuery);
+    editor.focus();
+}
 </script>
 
 <template>
-    <div
-        ref="monacoEl"
-        class="w-full"
-        :class="maxHeight ? undefined : 'h-full min-h-75'"
-        :style="maxHeight ? { height: `${height}px` } : undefined"
-    ></div>
+    <div class="flex w-full flex-col" :class="maxHeight ? undefined : 'h-full'">
+        <div
+            ref="monacoEl"
+            :class="maxHeight ? undefined : 'min-h-75 flex-1'"
+            :style="maxHeight ? { height: `${height}px` } : undefined"
+        ></div>
+        <div v-if="isTouchScreen" class="flex justify-end gap-1 pt-1">
+            <UButton
+                v-if="canReadClipboard"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                icon="lucide:clipboard-paste"
+                :label="hasSelection ? $t('pasteOverSelection') : $t('pasteQuery')"
+                @click="paste"
+            />
+            <UButton
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                icon="lucide:eraser"
+                :label="$t('clearQuery')"
+                :disabled="!modelValue"
+                @click="clear"
+            />
+        </div>
+    </div>
 </template>

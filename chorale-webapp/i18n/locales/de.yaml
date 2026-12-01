@@ -31,6 +31,13 @@ openInSearch: In der Suche öffnen
 openChoralePage: Choralseite öffnen
 searchError: Die Suche ist fehlgeschlagen.
 formatQuery: Formatieren
+clearQuery: Leeren
+queryCleared: Query geleert
+pasteQuery: Query ersetzen
+pasteOverSelection: Markierung ersetzen
+queryPasted: Query durch die Zwischenablage ersetzt
+selectionPasted: Markierung durch die Zwischenablage ersetzt
+pasteQueryFailed: Die Zwischenablage konnte nicht gelesen werden.
 queryComparison: Abfragen vergleichen
 queryComparisonDescription: Zwei Abfragen durchsuchen alle Choräle. Verglichen wird, was der Entwurf gegenüber der Basis verliert und was dazukommt.
 queryComparisonBase: Basis
