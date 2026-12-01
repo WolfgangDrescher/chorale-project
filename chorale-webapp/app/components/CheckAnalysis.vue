@@ -222,6 +222,10 @@ defineShortcuts({
 });
 
 const player = useScorePlayer();
+useScorePlayerKeyboardShortcuts(() => (props.active ? player : null));
+watch(() => props.active, (active) => {
+    if (!active) player.release();
+});
 
 // A clicked note selects the first finding that has it among its notes.
 function onNoteClick({ line, voice }) {

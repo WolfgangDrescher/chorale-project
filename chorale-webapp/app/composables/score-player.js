@@ -299,6 +299,7 @@ export function useScorePlayer() {
         download,
         toSeconds,
         makeCurrent,
+        release,
     });
 
     let callVerovioMethod = null;
@@ -508,6 +509,12 @@ export function useScorePlayer() {
 
     function makeCurrent() {
         currentPlayer = player;
+    }
+
+    // For a score that is hidden but stays mounted, like the one of a tab not shown.
+    function release() {
+        pause();
+        if (currentPlayer === player) currentPlayer = null;
     }
 
     // Goes to the first attack of a line of the drawn score.

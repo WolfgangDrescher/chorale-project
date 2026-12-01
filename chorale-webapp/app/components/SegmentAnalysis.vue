@@ -454,6 +454,10 @@ function goToSegment(n) {
 
 const player = useScorePlayer();
 const choralePlayer = useScorePlayer();
+useScorePlayerKeyboardShortcuts(() => (props.active ? player : null));
+watch(() => props.active, (active) => {
+    if (!active) player.release();
+});
 
 // A clicked note selects the segment starting on its line. A note that opens no segment (an
 // unclassified one, say) takes the latest segment that started before it.
