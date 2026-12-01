@@ -28,7 +28,7 @@ const file = ref(null);
     <UContainer>
         <Heading>{{ $t('choraleAnalysis') }}</Heading>
 
-        <UTabs v-model="tab" :items="TABS" :unmount-on-hide="false" class="w-full">
+        <UTabs v-model="tab" :items="TABS" :unmount-on-hide="false" class="w-full" :ui="{ content: 'focus-visible:outline-none' }">
             <template #segments>
                 <SegmentAnalysis v-model:file="file" :active="tab === 'segments'" class="mt-4" />
             </template>
