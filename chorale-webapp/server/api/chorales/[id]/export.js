@@ -1,7 +1,7 @@
 import { queryCollection } from '@nuxt/content/server';
 
 // Downloads a chorale: /api/chorales/:id/export?format=pdf|mei&layout=score|piano&content=cantus-firmus|outer-voices|complete
-// and, for the MEI, &voices=4|2, for the PDF &orientation=portrait|landscape, and &lyrics=true for the lyrics.
+// and &voices=4|2, for the PDF &orientation=portrait|landscape, and &lyrics=true for the lyrics.
 // See chorale-mei.js for what the options mean.
 const FORMATS = ['pdf', 'mei'];
 const ORIENTATIONS = ['portrait', 'landscape'];
@@ -58,7 +58,7 @@ export default defineEventHandler(async (event) => {
     const chorale = format === 'pdf' ? await findChorale(event, id) : null;
 
     setResponseHeader(event, 'Content-Type', CONTENT_TYPES[format]);
-    setResponseHeader(event, 'Content-Disposition', `attachment; filename="${id}-${content}-${layout}-${format === 'mei' ? voices : orientation}.${format}"`);
+    setResponseHeader(event, 'Content-Disposition', `attachment; filename="${choraleExportFileName({ id, format, content, layout, voices, orientation })}"`);
 
     if (format === 'mei') {
         const toolkit = await createChoraleToolkit(prepared, { filters });

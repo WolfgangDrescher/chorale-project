@@ -6,12 +6,11 @@ const lesson = inject('lesson', null);
 const FORMAT_ICONS = { pdf: 'lucide:file-text', mei: 'lucide:file-music' };
 
 function exportLink(chorale, { format, content = 'cantus-firmus', layout = 'piano', voices = '4', orientation = 'portrait' }) {
-    const query = new URLSearchParams({ format, content, layout });
-    if (format === 'mei') query.set('voices', voices);
-    else query.set('orientation', orientation);
+    const query = new URLSearchParams({ format, content, layout, voices });
+    if (format === 'pdf') query.set('orientation', orientation);
     return {
         to: `/api/chorales/${chorale}/export?${query}`,
-        download: `${chorale}-${content}-${layout}-${format === 'mei' ? voices : orientation}.${format}`,
+        download: choraleExportFileName({ id: chorale, format, content, layout, voices, orientation }),
         external: true,
     };
 }

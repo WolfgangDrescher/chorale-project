@@ -30,16 +30,13 @@ export function useChoraleExport(chorale) {
         { label: t('landscape'), value: 'landscape' },
     ]);
 
-    // The URL and the file name of a download. The number of voices is a matter of the MEI only,
-    // the page orientation of the PDF.
+    // The URL and the file name of a download. The page orientation is a matter of the PDF only.
     function exportLink({ format, content, layout, voices, orientation }) {
-        const isMei = format === 'mei';
-        const query = new URLSearchParams({ format, content, layout });
-        if (isMei) query.set('voices', voices);
-        else query.set('orientation', orientation);
+        const query = new URLSearchParams({ format, content, layout, voices });
+        if (format === 'pdf') query.set('orientation', orientation);
         return {
             to: `/api/chorales/${chorale.value.choraleId}/export?${query}`,
-            download: `${chorale.value.choraleId}-${content}-${layout}-${isMei ? voices : orientation}.${format}`,
+            download: choraleExportFileName({ id: chorale.value.choraleId, format, content, layout, voices, orientation }),
         };
     }
 
@@ -48,9 +45,10 @@ export function useChoraleExport(chorale) {
         const links = [];
         for (const content of ['cantus-firmus', 'outer-voices', 'complete']) {
             for (const layout of ['score', 'piano']) {
-                for (const orientation of ['portrait', 'landscape']) links.push(exportLink({ format: 'pdf', content, layout, orientation }));
-                links.push(exportLink({ format: 'mei', content, layout, voices: '4' }));
-                links.push(exportLink({ format: 'mei', content, layout, voices: '2' }));
+                for (const voices of hasVoicesChoice({ layout, content }) ? ['4', '2'] : ['4']) {
+                    for (const orientation of ['portrait', 'landscape']) links.push(exportLink({ format: 'pdf', content, layout, voices, orientation }));
+                    links.push(exportLink({ format: 'mei', content, layout, voices }));
+                }
             }
         }
         return links;

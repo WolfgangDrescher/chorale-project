@@ -7,7 +7,8 @@ import createVerovioModule from 'verovio/wasm-hum';
 //   layout   score (the voices on staves of their own) or piano (a piano system)
 //   content  the cantus firmus (the top voice, and so the last **kern spine of the file) alone,
 //            or the outer voices, with the other voices left empty, or the whole chorale
-//   voices   all four, or two: the cantus firmus and the bass
+//   voices   of a piano system with voices left empty: four (the soprano up and the bass down, with
+//            room for the other voices) or two (the outer voices alone on their staves)
 export const CHORALE_EXPORT_LAYOUTS = ['score', 'piano'];
 export const CHORALE_EXPORT_CONTENTS = ['cantus-firmus', 'outer-voices', 'complete'];
 export const CHORALE_EXPORT_VOICES = ['4', '2'];
@@ -142,10 +143,11 @@ export function restOtherVoices(kern, { outerVoices = false } = {}) {
 // The cantus firmus and the bass: the first and the last spine.
 const OUTER_VOICES = 'extract -k 1,$';
 
-// The stems of the cantus firmus point up, which is what it needs as the upper voice of a piano
-// system. Not those of its rests, which have none. The other voices are rests here, so -k can
-// name all voices.
-const STEMS_UP = 'shed -k -e "s#$#/#D" -E r';
+// Stems in one direction for the notes of a spine, not for its rests, which have none. shed copies
+// the escaped backslash twice into a token, Verovio reads that as one stem down.
+const STEM_UP = '/';
+const STEM_DOWN = '\\\\';
+const stemsOf = (spine, stem) => `shed -s ${spine} -e "s#$#${stem}#D" -E r`;
 
 // What a PDF shows of the voices that are not written out: nothing. Their notes are removed and a
 // hidden rest as long as the measure stays, so that they do not widen the measures of the cantus
@@ -164,20 +166,26 @@ function hideVoices(spines) {
 // into what is downloaded.
 export function choraleFilters({ format, layout, content, voices, lyrics = false }) {
     const cantusFirmusOnly = content === 'cantus-firmus';
+    const outerVoices = content === 'outer-voices';
+    const voicesChoice = hasVoicesChoice({ layout, content });
+    const fourVoices = voicesChoice && voices === '4';
     // Two voices have the bass as the only voice of the lower staff, and not as a second voice below
-    // the rests of the tenor, which is less to look at in a notation program. It is a choice for
-    // the MEI only. A PDF shows the cantus firmus alone in a piano layout like that, its other
-    // voices are invisible anyway.
-    const outerVoicesOnly = format === 'mei' ? voices === '2' : (layout === 'piano' && cantusFirmusOnly);
+    // the rests of the tenor. A MEI of four keeps those rests, as room for the other voices in a
+    // notation program. A PDF shows nothing of them, so four voices are two with their stems.
+    const twoVoices = voicesChoice && (format === 'pdf' || !fourVoices);
+    const sopranoSpine = twoVoices ? 2 : 4;
     const filters = lyrics ? [] : ['extract -I text'];
 
-    if (outerVoicesOnly) filters.push(OUTER_VOICES);
+    if (twoVoices) filters.push(OUTER_VOICES);
     // The voices of a MEI that are not written out are rests, see restOtherVoices.
-    if (format === 'pdf' && cantusFirmusOnly) filters.push(...hideVoices(outerVoicesOnly ? '1' : '1-3'));
-    if (format === 'pdf' && content === 'outer-voices') filters.push(...hideVoices('2-3'));
-    if (cantusFirmusOnly && layout === 'piano') filters.push(STEMS_UP);
+    if (format === 'pdf' && cantusFirmusOnly) filters.push(...hideVoices(twoVoices ? '1' : '1-3'));
+    if (format === 'pdf' && outerVoices && !twoVoices) filters.push(...hideVoices('2-3'));
+    if (fourVoices) {
+        filters.push(stemsOf(sopranoSpine, STEM_UP));
+        if (outerVoices) filters.push(stemsOf(1, STEM_DOWN));
+    }
     // The four voices share the two staves of a piano system.
-    if (layout === 'piano' && !outerVoicesOnly) filters.push('satb2gs');
+    if (layout === 'piano' && !twoVoices) filters.push('satb2gs');
 
     return filters;
 }

@@ -106,17 +106,17 @@ const verovioOptions = computed(() => ({ ...scoreOptions.verovioOptions, ...CHOR
                                 </div>
                                 <UTabs v-model="exportContent" :items="exportContentItems" :content="false" size="xs" class="w-full" />
                             </div>
-                            <div v-if="exportFormat === 'mei'">
-                                <div class="text-xs text-muted mb-1">
-                                    {{ $t('exportVoices') }}
-                                </div>
-                                <UTabs v-model="exportVoices" :items="exportVoicesItems" :content="false" size="xs" class="w-full" />
-                            </div>
                             <div>
                                 <div class="text-xs text-muted mb-1">
                                     {{ $t('exportLayout') }}
                                 </div>
                                 <UTabs v-model="exportLayout" :items="exportLayoutItems" :content="false" size="xs" class="w-full" />
+                            </div>
+                            <div v-if="hasVoicesChoice({ layout: exportLayout, content: exportContent })">
+                                <div class="text-xs text-muted mb-1">
+                                    {{ $t('exportVoices') }}
+                                </div>
+                                <UTabs v-model="exportVoices" :items="exportVoicesItems" :content="false" size="xs" class="w-full" />
                             </div>
                             <div v-if="exportFormat === 'pdf'">
                                 <div class="text-xs text-muted mb-1">

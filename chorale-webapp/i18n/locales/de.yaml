@@ -324,9 +324,9 @@ exportContent: Inhalt
 cantusFirmusOnly: Nur Cantus firmus
 outerVoices: Außenstimmen
 completeChorale: Ganzer Choral
-exportVoices: Stimmen
-fourVoices: 4 Stimmen
-twoVoices: c.f. und Bass
+exportVoices: Satz
+fourVoices: Vierstimmig
+twoVoices: Zweistimmig
 exportLayout: Notation
 scoreLayout: Partitur
 pianoSetting: Klaviersatz
