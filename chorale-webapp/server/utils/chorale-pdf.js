@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit';
 import SVGtoPDF from 'svg-to-pdfkit';
+import { decompress } from 'wawoff2';
 
 // Verovio lays out in tenths of a millimetre (mmOutput), PDF in points.
 function verovioUnitToPoints(unit) {
@@ -52,9 +53,25 @@ async function registerFonts(doc) {
     return fonts;
 }
 
-// The text in the score (the measure numbers) is set in the same font.
-function createFontCallback(fonts) {
-    return (family, bold, italic) => (bold ? fonts.bold : italic ? fonts.italic : fonts.regular);
+// Verovio embeds its music font Leipzig as WOFF2 in an SVG that sets text in it (the figures of a
+// figured bass, the accidental of a key), as CSS that svg-to-pdfkit does not read. PDFKit cannot
+// embed glyphs of a WOFF2 with TrueType outlines, so the font is unpacked to TrueType first.
+const EMBEDDED_FONT = /font-family: '([^']+)';\s*src: url\(data:[^;]+;charset=utf-8;base64,([A-Za-z0-9+/=]+)\)/;
+
+// Registers the font embedded in the SVG and resolves with its family, or with null without one.
+async function registerEmbeddedFont(doc, svg) {
+    const [, family, data] = svg.match(EMBEDDED_FONT) ?? [];
+    if (!family) return null;
+    doc.registerFont(family, Buffer.from(await decompress(Buffer.from(data, 'base64'))));
+    return family;
+}
+
+// The text in the score (the measure numbers) is set in the same font, its glyphs in the music font.
+function createFontCallback(fonts, musicFont) {
+    return (family, bold, italic) => {
+        if (family === musicFont) return musicFont;
+        return bold ? fonts.bold : italic ? fonts.italic : fonts.regular;
+    };
 }
 
 // svg-to-pdfkit clips to the view box of the inner <svg> unless that says overflow="visible", which
@@ -146,6 +163,7 @@ export async function renderChoralePdf(kern, { filters, orientation = 'portrait'
         info: { Title: title },
     });
     const fonts = await registerFonts(doc);
+    let musicFont = null;
     const chunks = [];
     doc.on('data', (chunk) => chunks.push(chunk));
     const finished = new Promise((resolve, reject) => {
@@ -165,7 +183,8 @@ export async function renderChoralePdf(kern, { filters, orientation = 'portrait'
     for (let page = 1; page <= toolkit.getPageCount(); page++) {
         doc.addPage();
         const svg = toolkit.renderToSVG(page, {});
-        SVGtoPDF(doc, prepareSvg(svg), margin, margin, { fontCallback: createFontCallback(fonts) });
+        musicFont ??= await registerEmbeddedFont(doc, svg);
+        SVGtoPDF(doc, prepareSvg(svg), margin, margin, { fontCallback: createFontCallback(fonts, musicFont) });
         for (const { text, x, y, size } of pickupSystemNumbers(svg, measureNumbers)) {
             doc.font(fonts.italic).fontSize(size).fillColor('black');
             doc.text(text, margin + x - 20, margin + y, { width: 40, align: 'center', baseline: 'alphabetic' });

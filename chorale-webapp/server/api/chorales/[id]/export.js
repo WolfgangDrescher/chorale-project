@@ -1,7 +1,8 @@
 import { queryCollection } from '@nuxt/content/server';
 
 // Downloads a chorale: /api/chorales/:id/export?format=pdf|mei&layout=score|piano&content=cantus-firmus|outer-voices|complete
-// and &voices=4|2, for the PDF &orientation=portrait|landscape, and &lyrics=true for the lyrics.
+// and &voices=4|2, for the PDF &orientation=portrait|landscape, &lyrics=true for the lyrics
+// and &filters= for the active filters of the page, see parseExportFilters.
 // See chorale-mei.js for what the options mean.
 const FORMATS = ['pdf', 'mei'];
 const ORIENTATIONS = ['portrait', 'landscape'];
@@ -35,6 +36,7 @@ export default defineEventHandler(async (event) => {
         voices = '4',
         orientation = 'portrait',
         lyrics = 'false',
+        filters: filtersParameter = '',
     } = getQuery(event);
 
     if (!FORMATS.includes(format)) throw invalidQuery('format', FORMATS);
@@ -43,6 +45,8 @@ export default defineEventHandler(async (event) => {
     if (!CHORALE_EXPORT_VOICES.includes(voices)) throw invalidQuery('voices', CHORALE_EXPORT_VOICES);
     if (!ORIENTATIONS.includes(orientation)) throw invalidQuery('orientation', ORIENTATIONS);
     if (!['true', 'false'].includes(lyrics)) throw invalidQuery('lyrics', ['true', 'false']);
+    const pageFilters = parseExportFilters(filtersParameter);
+    if (!pageFilters) throw invalidQuery('filters', Object.keys(CHORALE_EXPORT_FILTERS));
 
     let kern;
     try {
@@ -53,7 +57,7 @@ export default defineEventHandler(async (event) => {
 
     // The whole chorale goes out as it is. Of the cantus firmus or the outer voices alone, the
     // other voices are hidden in a PDF (see choraleFilters), and rests in a file for a notation program.
-    const filters = choraleFilters({ format, layout, content, voices, lyrics: lyrics === 'true' });
+    const filters = choraleFilters({ format, layout, content, voices, lyrics: lyrics === 'true', pageFilters });
     const prepared = format === 'mei' && content !== 'complete' ? restOtherVoices(kern, { outerVoices: content === 'outer-voices' }) : kern;
     const chorale = format === 'pdf' ? await findChorale(event, id) : null;
 

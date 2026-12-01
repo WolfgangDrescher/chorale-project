@@ -162,9 +162,27 @@ function hideVoices(spines) {
     ];
 }
 
+// The commands of the filters of the page that go into a download, in the order of the page: those
+// before and those after the voices are emptied. See CHORALE_EXPORT_FILTERS.
+function pageFilterCommands(pageFilters, download) {
+    const taken = Object.keys(pageFilters)
+        .filter((option) => !exportFilterRestriction(option, download))
+        .sort((a, b) => (CHORALE_HUMDRUM_FILTERS[b].priority ?? 0) - (CHORALE_HUMDRUM_FILTERS[a].priority ?? 0));
+    const commandOf = (option) => {
+        const { command } = CHORALE_HUMDRUM_FILTERS[option];
+        return typeof command === 'function' ? command(pageFilters) : command;
+    };
+    const before = taken.filter((option) => CHORALE_EXPORT_FILTERS[option].beforeEmptyingVoices);
+    return {
+        beforeEmptyingVoices: before.map(commandOf),
+        afterEmptyingVoices: taken.filter((option) => !before.includes(option)).map(commandOf),
+        spinesAfterBass: before.filter((option) => CHORALE_EXPORT_FILTERS[option].spineAfterBass).length,
+    };
+}
+
 // The Humdrum filters (of humlib, Verovio runs them on the **kern text) that turn the chorale
-// into what is downloaded.
-export function choraleFilters({ format, layout, content, voices, lyrics = false }) {
+// into what is downloaded. pageFilters holds the active filters of the page to take over.
+export function choraleFilters({ format, layout, content, voices, lyrics = false, pageFilters = {} }) {
     const cantusFirmusOnly = content === 'cantus-firmus';
     const outerVoices = content === 'outer-voices';
     const voicesChoice = hasVoicesChoice({ layout, content });
@@ -173,19 +191,24 @@ export function choraleFilters({ format, layout, content, voices, lyrics = false
     // the rests of the tenor. A MEI of four keeps those rests, as room for the other voices in a
     // notation program. A PDF shows nothing of them, so four voices are two with their stems.
     const twoVoices = voicesChoice && (format === 'pdf' || !fourVoices);
-    const sopranoSpine = twoVoices ? 2 : 4;
+    const { beforeEmptyingVoices, afterEmptyingVoices, spinesAfterBass } = pageFilterCommands(pageFilters, { format, layout, content });
+    // The spine of a voice (1 the bass, up to 4 the soprano) behind those the filters put after the bass.
+    const spineOf = (voice) => (voice === 1 ? 1 : voice + spinesAfterBass);
+    const innerVoiceSpines = `${spineOf(2)}-${spineOf(3)}`;
     const filters = lyrics ? [] : ['extract -I text'];
 
+    filters.push(...beforeEmptyingVoices);
     if (twoVoices) filters.push(OUTER_VOICES);
     // The voices of a MEI that are not written out are rests, see restOtherVoices.
-    if (format === 'pdf' && cantusFirmusOnly) filters.push(...hideVoices(twoVoices ? '1' : '1-3'));
-    if (format === 'pdf' && outerVoices && !twoVoices) filters.push(...hideVoices('2-3'));
+    if (format === 'pdf' && cantusFirmusOnly) filters.push(...hideVoices(twoVoices ? '1' : `1,${innerVoiceSpines}`));
+    if (format === 'pdf' && outerVoices && !twoVoices) filters.push(...hideVoices(innerVoiceSpines));
     if (fourVoices) {
-        filters.push(stemsOf(sopranoSpine, STEM_UP));
+        filters.push(stemsOf(spineOf(twoVoices ? 2 : 4), STEM_UP));
         if (outerVoices) filters.push(stemsOf(1, STEM_DOWN));
     }
     // The four voices share the two staves of a piano system.
     if (layout === 'piano' && !twoVoices) filters.push('satb2gs');
+    filters.push(...afterEmptyingVoices);
 
     return filters;
 }

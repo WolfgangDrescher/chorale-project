@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { CHORALE_HUMDRUM_FILTERS, scoreOptionsStore, useScoreViewOptions } from './score-options.js';
+import { scoreOptionsStore, useScoreViewOptions } from './score-options.js';
 
 // The score options of a collection: its own filters, its filter groups and the shared view.
 
