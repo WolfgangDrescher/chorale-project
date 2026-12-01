@@ -10,6 +10,7 @@ const {
     layout,
     fourVoices,
     landscape,
+    lyrics,
     contentItems,
     layoutItems,
     voicesChoosable,
@@ -42,6 +43,7 @@ const SEGMENTED_UI = {
                 <div class="flex flex-col gap-2">
                     <USwitch v-if="voicesChoosable" v-model="fourVoices" :label="$t('exportFourVoices')" :description="voicesDescription" size="xs" />
                     <USwitch v-model="landscape" :label="$t('landscape')" size="xs" />
+                    <USwitch v-model="lyrics" :label="$t('exportLyrics')" size="xs" />
                 </div>
                 <USeparator />
                 <div class="flex gap-2">

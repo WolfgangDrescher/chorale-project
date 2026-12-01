@@ -333,6 +333,7 @@ scoreLayout: Partitur
 pianoSetting: Klaviersatz
 pageNumber: "Seite {page}"
 landscape: Querformat
+exportLyrics: Liedtext
 downloadFormat: "{format} herunterladen"
 downloadAll: Alle Kombinationen als ZIP
 filterChorales: "Choräle filtern, z. B. 3/4 G major"

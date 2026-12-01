@@ -12,6 +12,7 @@ export function useChoraleExport(chorale) {
     const layout = ref('piano');
     const fourVoices = ref(true);
     const landscape = ref(false);
+    const lyrics = ref(false);
 
     const contentItems = computed(() => [
         { label: t('allVoices'), value: 'complete' },
@@ -26,9 +27,10 @@ export function useChoraleExport(chorale) {
     const voicesDescription = computed(() => t(VOICES_DESCRIPTIONS[content.value]?.[fourVoices.value ? 'four' : 'two'] ?? ''));
 
     // The URL and the file name of a download. The page orientation is a matter of the PDF only.
-    function exportLink({ format, content, layout, voices, orientation }) {
+    function exportLink({ format, content, layout, voices, orientation, lyrics = false }) {
         const query = new URLSearchParams({ format, content, layout, voices });
         if (format === 'pdf') query.set('orientation', orientation);
+        if (lyrics) query.set('lyrics', 'true');
         return {
             to: `/api/chorales/${chorale.value.choraleId}/export?${query}`,
             download: choraleExportFileName({ id: chorale.value.choraleId, format, content, layout, voices, orientation }),
@@ -80,6 +82,7 @@ export function useChoraleExport(chorale) {
         layout: layout.value,
         voices: fourVoices.value ? '4' : '2',
         orientation: landscape.value ? 'landscape' : 'portrait',
+        lyrics: lyrics.value,
     })])));
 
     return {
@@ -87,6 +90,7 @@ export function useChoraleExport(chorale) {
         layout,
         fourVoices,
         landscape,
+        lyrics,
         contentItems,
         layoutItems,
         voicesChoosable,
