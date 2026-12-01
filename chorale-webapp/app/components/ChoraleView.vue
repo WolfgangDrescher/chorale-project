@@ -18,20 +18,6 @@ const scoreOptions = useScoreOptions();
 const keyNotation = useKeyNotation();
 const { localScoreUrlGenerator, githubScoreUrlGenerator, vhvScoreUrlGenerator } = useScoreUrlGenerator();
 
-const {
-    exportFormat,
-    exportContent,
-    exportVoices,
-    exportLayout,
-    pageOrientation,
-    exportFormatItems,
-    exportContentItems,
-    exportVoicesItems,
-    exportLayoutItems,
-    pageOrientationItems,
-    downloadItems,
-} = useChoraleExport(chorale);
-
 const player = useScorePlayer();
 useScorePlayerKeyboardShortcuts(() => player);
 
@@ -90,43 +76,7 @@ const verovioOptions = computed(() => ({ ...scoreOptions.verovioOptions, ...CHOR
                         <UButton :to="chorale.urlScan" target="_blank" icon="lucide:book-image" color="neutral" variant="outline" :aria-label="$t('scan')" />
                     </UTooltip>
                 </ChoraleScoreLinks>
-                <UDropdownMenu :items="downloadItems" arrow>
-                    <UButton icon="lucide:download" trailing-icon="lucide:chevron-down" color="neutral" variant="outline" :aria-label="$t('download')" />
-                    <template #content-top>
-                        <div class="flex flex-col gap-2 p-1.5 pb-1">
-                            <div>
-                                <div class="text-xs text-muted mb-1">
-                                    {{ $t('exportFormat') }}
-                                </div>
-                                <UTabs v-model="exportFormat" :items="exportFormatItems" :content="false" size="xs" class="w-full" />
-                            </div>
-                            <div>
-                                <div class="text-xs text-muted mb-1">
-                                    {{ $t('exportContent') }}
-                                </div>
-                                <UTabs v-model="exportContent" :items="exportContentItems" :content="false" size="xs" class="w-full" />
-                            </div>
-                            <div>
-                                <div class="text-xs text-muted mb-1">
-                                    {{ $t('exportLayout') }}
-                                </div>
-                                <UTabs v-model="exportLayout" :items="exportLayoutItems" :content="false" size="xs" class="w-full" />
-                            </div>
-                            <div v-if="hasVoicesChoice({ layout: exportLayout, content: exportContent })">
-                                <div class="text-xs text-muted mb-1">
-                                    {{ $t('exportVoices') }}
-                                </div>
-                                <UTabs v-model="exportVoices" :items="exportVoicesItems" :content="false" size="xs" class="w-full" />
-                            </div>
-                            <div v-if="exportFormat === 'pdf'">
-                                <div class="text-xs text-muted mb-1">
-                                    {{ $t('pageOrientation') }}
-                                </div>
-                                <UTabs v-model="pageOrientation" :items="pageOrientationItems" :content="false" size="xs" class="w-full" />
-                            </div>
-                        </div>
-                    </template>
-                </UDropdownMenu>
+                <ChoraleDownload :chorale="chorale" />
             </div>
         </div>
 

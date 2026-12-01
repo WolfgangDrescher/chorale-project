@@ -320,19 +320,18 @@ vhv: Verovio Humdrum Viewer
 scan: Digitalisat
 download: Download
 exportFormat: Dateiformat
-exportContent: Inhalt
-cantusFirmusOnly: Nur Cantus firmus
+exportContent: Stimmen
+allVoices: Alle
 outerVoices: Außenstimmen
-completeChorale: Ganzer Choral
-exportVoices: Satz
-fourVoices: Vierstimmig
-twoVoices: Zweistimmig
+exportFourVoices: Vierstimmig anlegen
+exportFourVoicesCantusFirmus: Platz für Alt, Tenor und Bass, c.f. nach oben gehalst
+exportTwoVoicesCantusFirmus: Platz für einen Bass, nach Tonhöhe gehalst
+exportFourVoicesOuterVoices: Platz für Alt und Tenor, Sopran nach oben, Bass nach unten gehalst
+exportTwoVoicesOuterVoices: Nur Sopran und Bass, nach Tonhöhe gehalst
 exportLayout: Notation
 scoreLayout: Partitur
 pianoSetting: Klaviersatz
 pageNumber: "Seite {page}"
-pageOrientation: Seitenformat
-portrait: Hochformat
 landscape: Querformat
 downloadFormat: "{format} herunterladen"
 downloadAll: Alle Kombinationen als ZIP

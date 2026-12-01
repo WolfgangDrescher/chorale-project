@@ -1,34 +1,29 @@
+// What a worksheet for four or for two voices holds, by its content.
+const VOICES_DESCRIPTIONS = {
+    'cantus-firmus': { four: 'exportFourVoicesCantusFirmus', two: 'exportTwoVoicesCantusFirmus' },
+    'outer-voices': { four: 'exportFourVoicesOuterVoices', two: 'exportTwoVoicesOuterVoices' },
+};
+
 // The downloads of a chorale, or of a worksheet with only the cantus firmus or the outer voices written out: as a PDF to print or as MEI for notation programs.
 export function useChoraleExport(chorale) {
     const { t } = useI18n();
 
-    const exportFormat = ref('pdf');
-    const exportContent = ref('cantus-firmus');
-    const exportVoices = ref('4');
-    const exportLayout = ref('piano');
-    const pageOrientation = ref('portrait');
+    const content = ref('cantus-firmus');
+    const layout = ref('piano');
+    const fourVoices = ref(true);
+    const landscape = ref(false);
 
-    const exportFormatItems = [
-        { label: 'PDF', value: 'pdf' },
-        { label: 'MEI', value: 'mei' },
-    ];
-    const exportContentItems = computed(() => [
-        { label: t('cantusFirmusOnly'), value: 'cantus-firmus' },
+    const contentItems = computed(() => [
+        { label: t('allVoices'), value: 'complete' },
         { label: t('outerVoices'), value: 'outer-voices' },
-        { label: t('completeChorale'), value: 'complete' },
+        { label: t('cantusFirmus'), value: 'cantus-firmus' },
     ]);
-    const exportVoicesItems = computed(() => [
-        { label: t('fourVoices'), value: '4' },
-        { label: t('twoVoices'), value: '2' },
-    ]);
-    const exportLayoutItems = computed(() => [
-        { label: t('scoreLayout'), value: 'score' },
+    const layoutItems = computed(() => [
         { label: t('pianoSetting'), value: 'piano' },
+        { label: t('scoreLayout'), value: 'score' },
     ]);
-    const pageOrientationItems = computed(() => [
-        { label: t('portrait'), value: 'portrait' },
-        { label: t('landscape'), value: 'landscape' },
-    ]);
+    const voicesChoosable = computed(() => hasVoicesChoice({ layout: layout.value, content: content.value }));
+    const voicesDescription = computed(() => t(VOICES_DESCRIPTIONS[content.value]?.[fourVoices.value ? 'four' : 'two'] ?? ''));
 
     // The URL and the file name of a download. The page orientation is a matter of the PDF only.
     function exportLink({ format, content, layout, voices, orientation }) {
@@ -79,37 +74,24 @@ export function useChoraleExport(chorale) {
         URL.revokeObjectURL(url);
     }
 
-    const downloadItems = computed(() => {
-        const link = exportLink({
-            format: exportFormat.value,
-            content: exportContent.value,
-            layout: exportLayout.value,
-            voices: exportVoices.value,
-            orientation: pageOrientation.value,
-        });
-        const items = [[{
-            label: t('downloadFormat', { format: exportFormat.value.toUpperCase() }),
-            icon: 'lucide:download',
-            external: true,
-            ...link,
-        }]];
-        if (import.meta.dev) {
-            items.push([{ label: t('downloadAll'), icon: 'lucide:bug', onSelect: downloadAll }]);
-        }
-        return items;
-    });
+    const downloadLinks = computed(() => Object.fromEntries(['pdf', 'mei'].map((format) => [format, exportLink({
+        format,
+        content: content.value,
+        layout: layout.value,
+        voices: fourVoices.value ? '4' : '2',
+        orientation: landscape.value ? 'landscape' : 'portrait',
+    })])));
 
     return {
-        exportFormat,
-        exportContent,
-        exportVoices,
-        exportLayout,
-        pageOrientation,
-        exportFormatItems,
-        exportContentItems,
-        exportVoicesItems,
-        exportLayoutItems,
-        pageOrientationItems,
-        downloadItems,
+        content,
+        layout,
+        fourVoices,
+        landscape,
+        contentItems,
+        layoutItems,
+        voicesChoosable,
+        voicesDescription,
+        downloadLinks,
+        downloadAll,
     };
 }
