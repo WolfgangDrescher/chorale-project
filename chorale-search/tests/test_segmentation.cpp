@@ -104,17 +104,28 @@ TEST_CASE(the_inner_voices_only_narrow_what_a_segment_finds) {
     }
 }
 
-TEST_CASE(interval_complementation_is_allowed_unless_switched_off) {
+TEST_CASE(interval_complementation_is_allowed_in_the_other_voices_but_never_in_the_cantus_firmus) {
     HumdrumChorale chorale(FIXTURE_CHORALE("chor029"));
     SegmentQueryOptions off;
     off.matcherOptions.mintAllowIntervalComplementation.clear();
+
+    auto complementedGroups = [](const std::vector<Segment>& segments) {
+        std::size_t count = 0;
+        for (const Segment& segment : segments) {
+            for (const auto& group : segment.query.simultaneousWith) {
+                if (group.mintAllowIntervalComplementation && !group.mintAllowIntervalComplementation->empty()) ++count;
+            }
+        }
+        return count;
+    };
 
     const std::vector<Segment> byDefault = segmentScore(chorale);
     const std::vector<Segment> without = segmentScore(chorale, {}, off);
     REQUIRE(!byDefault.empty());
     REQUIRE(!without.empty());
-    CHECK(!byDefault.front().query.mintAllowIntervalComplementation.empty());
-    CHECK(without.front().query.mintAllowIntervalComplementation.empty());
+    for (const Segment& segment : byDefault) CHECK(segment.query.mintAllowIntervalComplementation.empty());
+    CHECK(complementedGroups(byDefault) > 0);
+    CHECK_EQ(complementedGroups(without), std::size_t{0});
 }
 
 TEST_CASE(interval_qualities_are_left_out_of_the_patterns_unless_asked_for) {

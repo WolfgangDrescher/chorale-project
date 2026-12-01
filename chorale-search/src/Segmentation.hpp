@@ -22,8 +22,8 @@ std::string withoutQuality(const std::string& interval);
 
 // The matcher tolerances a segment query asks for by default: everything that widens a match
 // without ever losing the segment's own source. Compound intervals fold to their simple ones,
-// complementary intervals count for every number, ornaments are left out, and a note may be found
-// written as its own split or merger.
+// complementary intervals count for every number outside the c.f., ornaments are left out, and a
+// note may be found written as its own split or merger.
 inline MatcherOptions defaultSegmentMatcherOptions() {
     return MatcherOptions{
         .mintAllowIntervalComplementation = {"*"},

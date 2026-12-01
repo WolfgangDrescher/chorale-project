@@ -175,11 +175,16 @@ Query buildQuery(const HumdrumChorale& chorale, const std::vector<Onset>& onsets
                           options.matcherOptions.metweightSkipUnclassified);
         if (groupOnsets.empty() || groupOnsets.front().token->getDurationFromStart() != patternStart) continue;
 
-        query.simultaneousWith.push_back(SimultaneousGroup{
+        SimultaneousGroup group{
             .feature = options.feature,
             .voices = std::to_string(voice),
             .pattern = buildPattern(chorale, groupOnsets, voice, windowEnd, options, true),
-        });
+        };
+        // Only the groups are complemented: the c.f. keeps its own intervals.
+        if (!options.matcherOptions.mintAllowIntervalComplementation.empty()) {
+            group.mintAllowIntervalComplementation = options.matcherOptions.mintAllowIntervalComplementation;
+        }
+        query.simultaneousWith.push_back(std::move(group));
     }
 
     // simultaneousAlignment is left at the default "start" on purpose: the two voices' last
@@ -187,7 +192,6 @@ Query buildQuery(const HumdrumChorale& chorale, const std::vector<Onset>& onsets
     // match), while the durations spelled out in both patterns already pin the group to the
     // same stretch of music.
     query.mintStartAtPreviousToken = options.matcherOptions.mintStartAtPreviousToken;
-    query.mintAllowIntervalComplementation = options.matcherOptions.mintAllowIntervalComplementation;
     // Only a query that states an fb chord asks for it to be compared exactly (see innerVoices).
     query.fbCompareExactChord = options.innerVoices || options.matcherOptions.fbCompareExactChord;
     query.kernIgnoreOctave = options.matcherOptions.kernIgnoreOctave;
