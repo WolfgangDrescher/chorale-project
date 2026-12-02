@@ -1,4 +1,61 @@
 {
+    "chor046": {
+        "consonantLeap": [
+            ["5/1+1/2", "bass"],
+            ["6/1+1/2", "tenor"],
+            ["7/1+1/2", "bass"],
+            ["8/1+1/2", "bass"],
+            ["8/2+1/2", "bass"]
+        ],
+        "suspension": [
+            {"voice": "bass", "preparation": "1/1", "suspension": "1/2", "resolution": "1/2+1/2"},
+            {"voice": "tenor", "preparation": "4/4", "suspension": "5/1", "resolution": "5/2", "uncertain": true},
+            {"voice": "alto", "preparation": "6/1", "suspension": "6/2", "resolution": "6/2+1/2"},
+            {"voice": "tenor", "preparation": "6/4+1/2", "suspension": "7/1", "resolution": "7/1+1/2"},
+            {"voice": "alto", "preparation": "7/1+1/2", "suspension": "7/2", "resolution": "7/2+1/2"},
+            {"voice": "bass", "preparation": "7/2+1/2", "suspension": "7/3", "resolution": "7/3+1/2"},
+            {"voice": "alto", "preparation": "8/1", "suspension": "8/2", "resolution": "8/2+1/2"}
+        ],
+        "neighborNote": [
+            ["1/2+1/2", "bass"],
+            ["3/3+1/2", "bass"],
+            ["4/2+1/2", "bass"],
+            ["4/4+1/2", "bass", "?"],
+            ["7/2+1/2", "tenor"]
+        ],
+        "passingNote": [
+            ["1/1+1/2", "alto"],
+            ["1/3+1/2", "bass"],
+            ["1/4+1/2", "tenor"],
+            ["1/4+1/2", "alto"],
+            ["2/1+1/2", "bass"],
+            ["2/1+1/2", "tenor"],
+            ["2/4+1/2", "bass"],
+            ["2/4+1/2", "alto"],
+            ["3/1+1/2", "alto"],
+            ["3/2+1/2", "bass"],
+            ["4/1+1/2", "bass"],
+            ["4/4+1/2", "alto"],
+            ["5/2+1/2", "bass"],
+            ["5/4+1/2", "bass"],
+            ["5/4+1/2", "tenor"],
+            ["6/1+1/2", "bass"],
+            ["6/1+1/2", "soprano"],
+            ["7/4+1/2", "bass"],
+            ["7/4+1/2", "alto"],
+            ["7/4+1/2", "soprano"],
+            ["8/1+1/2", "soprano"],
+            ["8/2+1/2", "tenor"]
+        ],
+        "accentedPassingNote": [
+            ["4/2", "bass"]
+        ],
+        "anticipation": [
+            ["6/4+1/2", "alto", "?"],
+            ["7/1+1/2", "tenor", "?"]
+        ],
+        "leapingNeighborNote": []
+    },
     "chor281": {
         "consonantLeap": [
             ["1/3+1/2", "tenor"],
@@ -91,9 +148,12 @@
             ["5/4", "tenor"]
         ],
         "anticipation": [
+            ["3/3+1/2", "alto", "?"],
             ["3/4+1/2", "soprano"],
             ["4/2+3/4", "soprano"],
-            ["5/2+1/2", "alto"]
+            ["5/2+1/2", "alto"],
+            ["6/1+1/2", "tenor", "?"],
+            ["6/2+1/2", "alto", "?"]
         ],
         "leapingNeighborNote": [
             ["10/1+1/2", "tenor"]
