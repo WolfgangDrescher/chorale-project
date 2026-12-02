@@ -84,7 +84,9 @@ function createMarkers(stretches, containerElem, color, voiceStaffIndex, outline
         for (const { elem: noteElem, headElem } of stretch.notes) {
             const systemElem = noteElem.closest('g.system');
             if (systems.at(-1)?.systemElem !== systemElem) systems.push({ systemElem, parts: [], noteheadRects: [] });
-            systems.at(-1).noteheadRects.push((headElem.querySelector('.notehead') ?? headElem).getBoundingClientRect());
+            // A note held over from the system before has its head there.
+            const head = headElem.closest('g.system') === systemElem ? headElem : noteElem;
+            systems.at(-1).noteheadRects.push((head.querySelector('.notehead') ?? head).getBoundingClientRect());
             const rect = getBBoxElem(noteElem).getBoundingClientRect();
             const left = Math.min(rect.x, getAccidRect(noteElem)?.x ?? rect.x);
             const part = systems.at(-1).parts.at(-1);
@@ -369,8 +371,8 @@ export default {
         };
 
         // The first note or rest of each line of the section, of `voice` or of any voice, and the note whose head
-        // it marks. Where `voice` holds a note it attacked within the section, its head is that note, in the place
-        // of what another voice attacks on the line.
+        // it marks. Where `voice` holds a note, its head is that note, in the place of what another voice attacks
+        // on the line.
         const notesOnLines = (voice) => {
             const notes = [];
             for (let line = props.startLine; line <= props.endLine; line++) {
@@ -379,9 +381,8 @@ export default {
                     notes.push({ line, elem, headElem: elem });
                 } else if (voice != null) {
                     const held = soundingNoteElem(containerElem, line, voice);
-                    if (lineAndVoiceOf(held?.id)?.line >= props.startLine) {
-                        notes.push({ line, elem: containerElem.querySelector(noteSelector(line, null)) ?? held, headElem: held });
-                    }
+                    const attackedByOther = containerElem.querySelector(noteSelector(line, null));
+                    if (held && attackedByOther) notes.push({ line, elem: attackedByOther, headElem: held });
                 }
             }
             return notes;
