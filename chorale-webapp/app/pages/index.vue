@@ -17,7 +17,7 @@ const links = [
 <template>
     <UContainer>
         <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12 my-8">
-            <img src="/favicon.svg" alt="" class="w-40 h-40 md:w-56 md:h-56 shrink-0" />
+            <BachLogo class="w-40 h-40 md:w-56 md:h-56 shrink-0" />
             <div class="text-center md:text-left">
                 <Heading>Chorale Project</Heading>
                 <div class="flex flex-col gap-6">
