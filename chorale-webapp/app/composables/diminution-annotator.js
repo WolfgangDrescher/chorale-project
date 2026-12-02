@@ -1,4 +1,4 @@
-import { useDebounceFn, useTimeoutFn } from '@vueuse/core';
+import { onKeyStroke, useDebounceFn, useTimeoutFn } from '@vueuse/core';
 
 const VOICES = ['bass', 'tenor', 'alto', 'soprano'];
 
@@ -35,12 +35,14 @@ const isClickedBy = (figure, voice, line) => figure.voice === voice
 // `active`, annotated with clicks on its notes: a click adds a note to `current` or takes it away, an
 // `uncertain` one (Alt) adds it as uncertain or switches between certain and uncertain. A suspension is made of
 // three clicks in one voice, its preparation, dissonance and resolution, and clicked on its dissonance after
-// that. With saves, as in the development server, the annotations go to bach-diminutions.json.
+// that. Escape drops an unfinished suspension, or else the chosen diminution. With saves, as in the development
+// server, the annotations go to bach-diminutions.json.
 export function useDiminutionAnnotator(choraleId, { needed, active, saves = false }) {
     const annotator = reactive({
         active,
         // Null until loaded.
         figures: null,
+        // Null while a click only goes to its note.
         current: 'consonantLeap',
         // The notes clicked so far for a suspension, each its voice and line.
         pending: [],
@@ -82,6 +84,13 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
         annotator.pending = [];
     });
 
+    // Not when Escape already closed a menu, a dialog or an input.
+    onKeyStroke('Escape', (event) => {
+        if (!annotator.active || event.defaultPrevented) return;
+        if (annotator.pending.length) annotator.pending = [];
+        else annotator.current = null;
+    });
+
     // The annotations of the chorale as the file holds them, in the order of the score.
     const annotations = computed(() => Object.fromEntries(Object.entries(annotator.figures ?? {}).map(([id, figures]) => [
         id,
@@ -113,7 +122,7 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
     function click({ voice, line, held = false, uncertain = false }) {
         if (!annotator.active || !annotator.figures || !positions.has(line)) return;
         const id = annotator.current;
-        if (held && id !== 'suspension') return;
+        if (!id || (held && id !== 'suspension')) return;
         const figures = annotator.figures[id];
         const clicked = figures.find((figure) => isClickedBy(figure, voice, line));
         if (clicked) {

@@ -35,10 +35,15 @@ const replacingActions = computed(() => [
 ]);
 const confirming = ref(null);
 
-// Only a diminution that is shown can be annotated, so choosing a hidden one shows it.
+// Only a diminution that is shown can be annotated, so choosing a hidden one shows it. Choosing it again
+// chooses none.
 const isChosen = (diminution) => annotating.value && diminution.shown && props.annotator.current === diminution.id;
 
 function choose(diminution) {
+    if (isChosen(diminution)) {
+        props.annotator.current = null;
+        return;
+    }
     if (!diminution.shown) emit('toggle', diminution.id);
     props.annotator.current = diminution.id;
 }

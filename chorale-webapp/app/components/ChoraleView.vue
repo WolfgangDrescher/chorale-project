@@ -48,6 +48,9 @@ const {
 } = useDiminutionAnalysis(chorale.value.choraleId, () => (scoreOptions.showDiminutions ? scoreOptions.diminutions : []), { source: diminutionSource, annotating: annotatingDiminutions });
 const hasAnnotatedDiminutions = computed(() => chorale.value.choraleId in DIMINUTION_ANNOTATIONS);
 
+// Without a chosen, shown diminution a click only goes to its note.
+const clicksAnnotate = computed(() => annotatingDiminutions.value && scoreOptions.showDiminutions && scoreOptions.diminutions.includes(diminutionAnnotator.current));
+
 // A click to annotate goes to its note without showing it there, which would follow every click, until the music plays.
 const playedWhileAnnotating = ref(false);
 watch(annotatingDiminutions, () => {
@@ -58,7 +61,7 @@ watch(() => player.isPlaying, (playing) => {
 });
 
 function annotateDiminution({ line, voice, held, altKey }) {
-    if (!scoreOptions.showDiminutions || !scoreOptions.diminutions.includes(diminutionAnnotator.current)) return;
+    if (!clicksAnnotate.value) return;
     diminutionAnnotator.click({ line: line - lineShiftOf(scoreOptions.humdrumFilters), voice, held, uncertain: altKey });
 }
 
@@ -102,7 +105,7 @@ const verovioOptions = computed(() => ({ ...scoreOptions.verovioOptions, ...CHOR
             :notes="diminutionNotes"
             :lines="annotator.active ? annotator.markers : (scoreOptions.showModulations ? modulationLines : undefined)"
             :scroll-to-first-section="matches.length > 0"
-            :shows-position="!annotatingDiminutions || playedWhileAnnotating"
+            :shows-position="!clicksAnnotate || playedWhileAnnotating"
             :clickable-held-notes="annotatingDiminutions"
             @note-click="annotateDiminution"
         />
