@@ -49,60 +49,17 @@ function colorForQueryId(queryId) {
     return Number.isInteger(colorIndex) ? defaultHighlightColors[colorIndex % defaultHighlightColors.length] : undefined;
 }
 
-// The lines the voice a result was found in covers: those of the match, and of its own linked sections, which for a
-// parallel reach back to the note it holds into the first sonority.
-function lineRangeOf(item) {
-    const own = (item.linkedSections ?? []).filter(({ voice }) => voice === item.voice);
-    return {
-        startLine: Math.min(item.startLine, ...own.map(({ startLine }) => startLine)),
-        endLine: Math.max(item.endLine, ...own.map(({ endLine }) => endLine)),
-    };
-}
-
 // A search that reads the lyrics shows them once its results are in; the other options stay as they are.
 watch(results, (resultsByChorale) => {
     if (Object.values(resultsByChorale).flat().some((item) => item.verses?.length)) scoreOptions.showLyrics = true;
 }, { immediate: true });
 
-// The sections of notes a result links in other voices than the one it was found in (the other voice of a parallel,
-// the voice of a hint-<voice> key, the voice of a group), each from its start line to its end line.
-function otherSectionsOf(item) {
-    return (item.linkedSections ?? []).filter(({ voice }) => voice !== item.voice);
-}
-
-// A section over a single line of a voice is a single note.
-function isSingleNote({ startLine, endLine }) {
-    return startLine === endLine;
-}
-
-// The text of a verse over the lines of a result, where it reads the lyrics.
-function textSectionsOf(item) {
-    return (item.verses ?? []).map((verse) => ({ type: 'text', verse, ...lineRangeOf(item) }));
-}
-
-// A result is a section over the voice it was found in, with the sections it links in other voices, which
-// HighlightedScore draws as frames in the same color. A voice that the pattern names only at some of
-// its positions is marked at those and not in between. The gaps of a result and of its sections are what a
-// repeat took that may be empty. A result driven by word or syl is the text itself,
-// a section per verse; a lyrics value on another feature links the text of its verses.
 function sectionsForItems(items) {
     const itemsByQueryId = new Map();
     for (const item of items) {
         const queryId = item.queryId ?? '';
         if (!itemsByQueryId.has(queryId)) itemsByQueryId.set(queryId, []);
-        const linkedSections = otherSectionsOf(item).filter((section) => !isSingleNote(section)).map(({ voice, startLine, endLine, gaps }) => ({ voice, startLine, endLine, gaps }));
-        if (item.feature === 'word' || item.feature === 'syl') {
-            textSectionsOf(item).forEach((section, index) => {
-                itemsByQueryId.get(queryId).push({ ...section, linkedSections: index === 0 ? linkedSections : [] });
-            });
-            continue;
-        }
-        itemsByQueryId.get(queryId).push({
-            voice: item.voice,
-            ...lineRangeOf(item),
-            gaps: item.gaps,
-            linkedSections: [...linkedSections, ...textSectionsOf(item)],
-        });
+        itemsByQueryId.get(queryId).push(...sectionsOfResult(item));
     }
 
     return Array.from(itemsByQueryId.entries()).map(([queryId, sectionItems]) => ({
@@ -117,7 +74,7 @@ function notesForItems(items) {
     for (const item of items) {
         const queryId = item.queryId ?? '';
         if (!noteIdsByQueryId.has(queryId)) noteIdsByQueryId.set(queryId, []);
-        noteIdsByQueryId.get(queryId).push(...otherSectionsOf(item).filter(isSingleNote).map(({ voice, startLine }) => `L${startLine}F${voice}`));
+        noteIdsByQueryId.get(queryId).push(...linkedNoteIdsOfResult(item));
     }
     return Array.from(noteIdsByQueryId, ([queryId, noteIds]) => ({ items: noteIds, color: colorForQueryId(queryId) }));
 }
@@ -127,16 +84,9 @@ const players = useScorePlayers(() => pagedChoraleEntries.value.map(([choraleId]
 // Falls back to the first chorale of the page.
 useScorePlayerKeyboardShortcuts(() => players.value.values().next().value);
 
-// The page of the chorale, with the matches to highlight there: "4:12-15~1:12-14,4:30-31" is a
-// voice and its lines for each section, joined with "~" to the sections it links in other voices;
-// "4:12-18_14-16" has a gap over the lines 14 to 16; "t1:27-38" is the text of verse 1 over those
-// lines (see pages/chorale/bach/[id].vue).
 function choraleLink(choraleId, items) {
-    const gapsText = (gaps) => (gaps ?? []).map(({ startLine, endLine }) => `_${startLine}-${endLine}`).join('');
-    const text = ({ type, voice, verse, startLine, endLine, gaps }) => `${type === 'text' ? 't' + verse : voice}:${startLine}-${endLine}${gapsText(gaps)}`;
     const sections = sectionsForItems(items).flatMap(({ items: sectionItems }) => sectionItems);
-    const matches = sections.map((section) => [section, ...section.linkedSections].map(text).join('~')).join(',');
-    return { path: localePath(`/chorale/bach/${choraleId}`), query: { matches } };
+    return { path: localePath(`/chorale/bach/${choraleId}`), query: { matches: matchesParameter(sections) } };
 }
 </script>
 

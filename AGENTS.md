@@ -102,6 +102,10 @@ the modulations or the generator change, and commit the result.
   `:fb{v="6 4 2"}`. Write scale degrees with `:deg`, in the bass as
   `:deg{v="4 5 1" bass}`, in the soprano as `:deg{v="3 2 1" upper}`. The
   components are in `app/components/content/`.
+* Where the text means one place in a chorale, name a query of the page and
+  the measure: `:chorale{id="chor005" highlight-query="deceptive"}, T. 4`. The
+  matches of the query are marked in the chorale when it opens, and in a
+  `:score-example` with the same attribute.
 * Show measures of a chorale with `:score-example{chorale-id="chor001"
   measures="2"}`, a score of its own with **kern in the `kern` property of the
   YAML block of `::score-example`.

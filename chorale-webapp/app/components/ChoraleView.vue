@@ -5,6 +5,8 @@ const props = defineProps({
     chorale: { type: Object, required: true },
     // The sections to highlight, see the matches of the chorale page.
     matches: { type: Array, default: () => [] },
+    // The single notes the matches link in other voices, as the ids HighlightedScore circles.
+    matchNotes: { type: Array, default: () => [] },
     // The pages of the neighbouring chorales for the arrow keys, or null.
     prevRoute: { type: [String, Object], default: null },
     nextRoute: { type: [String, Object], default: null },
@@ -102,7 +104,7 @@ const verovioOptions = computed(() => ({ ...scoreOptions.verovioOptions, ...CHOR
             :base-filters="scoreOptions.baseFilters"
             :filters="scoreOptions.humdrumFilters"
             :sections="[{ items: matches }, ...diminutionSections]"
-            :notes="diminutionNotes"
+            :notes="[{ items: matchNotes }, ...diminutionNotes]"
             :lines="annotator.active ? annotator.markers : (scoreOptions.showModulations ? modulationLines : undefined)"
             :scroll-to-first-section="matches.length > 0"
             :shows-position="!clicksAnnotate || playedWhileAnnotating"

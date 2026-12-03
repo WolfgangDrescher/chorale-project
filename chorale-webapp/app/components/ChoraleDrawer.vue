@@ -1,6 +1,8 @@
 <script setup>
 const props = defineProps({
     choraleId: { type: String, required: true },
+    matches: { type: Array, default: () => [] },
+    matchNotes: { type: Array, default: () => [] },
 });
 
 const open = defineModel('open', { type: Boolean, default: false });
@@ -13,6 +15,10 @@ const { data: chorale } = await useAsyncData(`bach-chorales/${props.choraleId}`,
 });
 
 const title = computed(() => [chorale.value?.number, chorale.value?.title ?? props.choraleId].filter(Boolean).join('. '));
+const choralePage = computed(() => ({
+    path: localePath({ name: 'chorale-bach-id', params: { id: props.choraleId } }),
+    query: props.matches?.length ? { matches: matchesParameter(props.matches) } : {},
+}));
 const description = computed(() => [props.choraleId, chorale.value?.bwv].filter(Boolean).join(' · '));
 
 // As in QueryDrawer: the drawer takes the focus, so the space bar plays the score.
@@ -44,12 +50,13 @@ const content = {
                 size="sm"
                 icon="lucide:external-link"
                 :label="t('openChoralePage')"
-                :to="localePath({ name: 'chorale-bach-id', params: { id: choraleId } })"
+                :to="choralePage"
                 @click="open = false"
             />
         </template>
         <template #body>
-            <ChoraleView v-if="chorale" :chorale="chorale" />
+            <ChoraleView v-if="chorale && matches" :chorale="chorale" :matches="matches" :match-notes="matchNotes" />
+            <UProgress v-else-if="chorale" size="xs" />
             <UAlert v-else :title="t('referenceMissing', { id: choraleId })" color="warning" variant="subtle" icon="lucide:unlink" />
         </template>
     </UDrawer>

@@ -1,9 +1,11 @@
 <script setup>
 import { useClipboard } from '@vueuse/core';
 
-// A Bach chorale named by its number and title in the text, `:chorale{id="chor001"}`. It opens in a drawer.
+// A Bach chorale named by its number and title in the text, `:chorale{id="chor001"}`. It opens in a drawer,
+// with `highlight-query` marked where that query of the page matches in it.
 const props = defineProps({
     id: { type: String, required: true },
+    highlightQuery: { type: String, default: null },
 });
 
 const { t } = useI18n();
@@ -18,6 +20,10 @@ const label = computed(() => {
     return t('quoted', { text: [chorale.value.number && `${chorale.value.number}.`, chorale.value.title].filter(Boolean).join(' ') });
 });
 
+const { results, search: searchMatches } = useHighlightQueryResults(props.id, props.highlightQuery);
+const matches = computed(() => results.value && results.value.flatMap(sectionsOfResult));
+const matchNotes = computed(() => (results.value ?? []).flatMap(linkedNoteIdsOfResult));
+
 const drawerOpen = ref(false);
 const drawerMounted = ref(false);
 
@@ -25,6 +31,7 @@ const drawerMounted = ref(false);
 function openDrawer(event) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    searchMatches();
     drawerMounted.value = true;
     drawerOpen.value = true;
 }
@@ -51,5 +58,5 @@ function openDrawer(event) {
             </span>
         </template>
     </UPopover>
-    <ChoraleDrawer v-if="drawerMounted" v-model:open="drawerOpen" :chorale-id="id" />
+    <ChoraleDrawer v-if="drawerMounted" v-model:open="drawerOpen" :chorale-id="id" :matches="matches" :match-notes="matchNotes" />
 </template>
