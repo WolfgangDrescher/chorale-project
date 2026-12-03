@@ -46,6 +46,10 @@
 #     collections in chorale-webapp/shared/utils/chorale-collections.js, with
 #     chorale-webapp/scripts/extract-collection-chorales.mjs. They are only shown, not searched
 #
+#     Measures with chorale-webapp/scripts/diminution-progress.mjs how much of
+#     annotations/bach-diminutions.json the queries of the diminutions find, for the home
+#     page: chorale-webapp/diminution-progress.json
+#
 # make analyses
 #     generate chorale-webapp/content/analysis-results from ./corpus with chorale-group:
 #     one JSON file for each analysis in chorale-webapp/analyses,
@@ -122,6 +126,7 @@ ANALYSIS_RESULTS_DIR := chorale-webapp/content/analysis-results
 ANALYSIS_MARKERS := $(patsubst chorale-webapp/analyses/%.json,$(ANALYSIS_RESULTS_DIR)/.%.generated,$(ANALYSES))
 BACH_CHORALES_MARKER := chorale-webapp/content/bach-chorales/.generated
 COLLECTION_CHORALES_MARKER := chorale-webapp/content/collection-chorales/.generated
+DIMINUTION_PROGRESS := chorale-webapp/diminution-progress.json
 LEARN_STATS_MARKER := chorale-webapp/content/.stats-checked
 LEARN_STATS_PAGES := $(wildcard chorale-webapp/content/faq/*.md)
 CHORALE_SEARCH := ./chorale-search/build/chorale-search
@@ -187,7 +192,7 @@ chorale-webapp/node_modules: chorale-webapp/package-lock.json
 	npm ci --prefix chorale-webapp
 	touch chorale-webapp/node_modules
 
-webapp: kern $(BACH_CHORALES_MARKER) $(COLLECTION_CHORALES_MARKER)
+webapp: kern $(BACH_CHORALES_MARKER) $(COLLECTION_CHORALES_MARKER) $(DIMINUTION_PROGRESS)
 
 $(BACH_CHORALES_MARKER): kern/.generated chorale-webapp/scripts/extract-bach-chorales.mjs $(EXTRACT_SCRIPT_MODULES) $(CHORALE_INFO) chorale-webapp/node_modules
 	node chorale-webapp/scripts/extract-bach-chorales.mjs --only-changed
@@ -196,6 +201,9 @@ $(BACH_CHORALES_MARKER): kern/.generated chorale-webapp/scripts/extract-bach-cho
 $(COLLECTION_CHORALES_MARKER): $(COLLECTION_KERN) chorale-webapp/shared/utils/chorale-collections.js chorale-webapp/scripts/extract-collection-chorales.mjs $(EXTRACT_SCRIPT_MODULES) chorale-webapp/node_modules
 	node chorale-webapp/scripts/extract-collection-chorales.mjs --only-changed
 	@touch $@
+
+$(DIMINUTION_PROGRESS): kern/.generated annotations/bach-diminutions.json chorale-search/queries/diminutions.json $(CHORALE_SEARCH) chorale-webapp/scripts/diminution-progress.mjs
+	node chorale-webapp/scripts/diminution-progress.mjs
 
 analyses: $(ANALYSIS_MARKERS)
 
@@ -216,7 +224,7 @@ $(LEARN_STATS_MARKER): $(LEARN_STATS_PAGES) corpus/.generated $(CHORALE_SEARCH) 
 	@touch $@
 
 clean:
-	rm -rf kern positions corpus chorale-webapp/content/bach-chorales chorale-webapp/content/collection-chorales chorale-webapp/content/analysis-results
+	rm -rf kern positions corpus chorale-webapp/content/bach-chorales chorale-webapp/content/collection-chorales chorale-webapp/content/analysis-results $(DIMINUTION_PROGRESS)
 
 clean-build:
 	$(MAKE) -C chorale-search clean

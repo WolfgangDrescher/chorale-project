@@ -2,6 +2,25 @@ home: Startseite
 intro: Das Chorale Project ist eine digitale Plattform zum Studium der 370 vierstimmigen Choräle von Johann Sebastian Bach. Eine Pattern-Suche auf Grundlage von Humdrum und humlib findet melodische, harmonische und rhythmische Wendungen im gesamten Korpus. Die Partituren werden mit Verovio direkt im Browser dargestellt, jeder Treffer lässt sich dort prüfen und nachvollziehen. Die Lektionen vermitteln den Choralsatz anhand von Beispielen aus dem Korpus und belegen jede Beobachtung mit einer Suche, die sich direkt ausführen lässt.
 workInProgress: Diese Website ist noch im Aufbau.
 workInProgressDescription: Inhalte und Funktionen kommen laufend dazu und können sich noch ändern.
+projectProgressTitle: Stand des Projekts
+projectProgressModulations: Tonarten
+projectProgressModulationsCount: "{annotated} von {total} Chorälen annotiert"
+projectProgressModulationsExplanation: "Die Modulationen werden von Hand annotiert. Nur in annotierten Chorälen lässt sich sinnvoll nach Stufen ({deg}) und Tonarten ({key}, {mode}, {keyDeg}) suchen, in allen anderen gilt die Ausgangstonart für den ganzen Choral. In der Ansicht eines Chorals lassen sie sich mit «{annotateKeys}» ergänzen oder korrigieren."
+projectProgressAnnotated: annotiert
+projectProgressOpen: offen
+projectProgressToChorales: Zu den Chorälen
+projectProgressDiminutions: Diminutionen
+projectProgressDiminutionsCount: "{done} von {total} Diminutionen fertig"
+projectProgressDiminutionsExplanation: Die Diminutionsanalyse eines Chorals erkennt die Diminutionen automatisch mit Queries. Wie zuverlässig sie das tun, zeigt der Vergleich mit Chorälen, in denen die Diminutionen von Hand annotiert sind.
+projectProgressFoundOf: "{found} von {annotated} gefunden"
+projectProgressSurplus: "+{surplus} zu viel"
+projectProgressDiminutionDone: fertig
+projectProgressDiminutionInProgress: in Arbeit
+projectProgressComparedWith: "Verglichen mit {count} sicher annotierten Diminutionen in {chorales} Chorälen: Nr."
+projectProgressDoneExplanation: Fertig ist eine Diminution, wenn ihre Queries alle finden und keine weitere.
+projectProgressUncertainFound: "{uncertain} unsicher annotiert, {uncertainFound} davon gefunden"
+projectProgressUncertainFoundOf: "{uncertainFound} von {uncertain} gefunden"
+projectProgressUncertainLabel: unsicher
 legalNotice: Impressum
 navigation: Navigation
 project: Projekt

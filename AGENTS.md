@@ -64,8 +64,8 @@ npm run dev
 
 Never commit or edit by hand: `kern/`, `corpus/`, `positions/` and in
 `chorale-webapp/` the directories `content/bach-chorales/`,
-`content/collection-chorales/`, `content/analysis-results/` and the file
-`content-history.json`.
+`content/collection-chorales/`, `content/analysis-results/` and the files
+`content-history.json` and `diminution-progress.json`.
 
 The test fixtures in `chorale-search/tests/fixtures/` are generated too but
 committed. Regenerate them with `make fixtures` only when the fixture chorales,

@@ -78,7 +78,8 @@ CMD ["node", ".output/server/index.mjs"]
 
 
 # The webapp, built with chorale-info (the key, the meter and the length of
-# every chorale, for content/bach-chorales). kern comes first as in the Makefile: the
+# every chorale, for content/bach-chorales) and chorale-search (what the queries of
+# the diminutions find, for the home page). kern comes first as in the Makefile: the
 # install runs `nuxt prepare`, and the config points at it.
 FROM node:${NODE}-${DEBIAN}-slim AS webapp-build
 WORKDIR /build/chorale-webapp
@@ -91,9 +92,10 @@ COPY --from=data /build/chorale-webapp/content/analysis-results ./content/analys
 COPY kittel-24-chorales/kern /build/kittel-24-chorales/kern
 COPY schiorring-choral-bog/kern /build/schiorring-choral-bog/kern
 RUN npm ci
-COPY --from=toolchain /build/chorale-search/build/chorale-info /build/chorale-search/build/chorale-info
+COPY --from=toolchain /build/chorale-search/build/chorale-info /build/chorale-search/build/chorale-search /build/chorale-search/build/
 RUN node scripts/extract-bach-chorales.mjs \
     && node scripts/extract-collection-chorales.mjs \
+    && node scripts/diminution-progress.mjs \
     && npm run build
 
 

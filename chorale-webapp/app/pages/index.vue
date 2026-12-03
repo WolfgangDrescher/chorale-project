@@ -12,6 +12,13 @@ const links = [
     { label: t('lessons'), icon: 'lucide:graduation-cap', to: localePath('/lessons') },
     { label: t('docs'), icon: 'lucide:book-open', to: localePath('/docs') },
 ];
+
+// An unannotated chorale has only the key it starts in.
+const hasAnnotatedModulations = ({ modulations }) => modulations?.length > 1;
+
+const { data: chorales } = await useAsyncData('chorale-progress', () => queryCollection('bachChorales').select('choraleId', 'number', 'title', 'modulations').order('stem', 'ASC').all(), {
+    transform: (chorales) => chorales.map(({ modulations, ...chorale }) => ({ ...chorale, modulationsAnnotated: hasAnnotatedModulations({ modulations }) })),
+});
 </script>
 
 <template>
@@ -29,5 +36,12 @@ const links = [
             </div>
         </div>
         <UAlert :title="t('workInProgress')" :description="t('workInProgressDescription')" icon="lucide:construction" color="neutral" variant="subtle" class="my-8" />
+        <section v-if="chorales?.length" class="my-8">
+            <Subheading :level="2">{{ t('projectProgressTitle') }}</Subheading>
+            <div class="grid lg:grid-cols-2 items-start gap-4 *:min-w-0">
+                <ModulationProgressCard :chorales="chorales" />
+                <DiminutionProgressCard :chorales="chorales" />
+            </div>
+        </section>
     </UContainer>
 </template>

@@ -37,3 +37,6 @@ logs
 
 # Written by `make history`
 /content-history.json
+
+# Written by `make webapp`
+/diminution-progress.json
