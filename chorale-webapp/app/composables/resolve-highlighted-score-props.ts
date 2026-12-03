@@ -197,15 +197,17 @@ export function useResolveHighlightedScoreProps(props: {
 
     const isValidLineField = (id: string) => /^L\d+F\d+$/.test(id);
 
+    // Markers are translucent: a note marked twice in a group would show darker than the others.
+    const resolveNoteIds = (ids: string[]): string[] => [...new Set(ids.filter(isValidLineField).map(applyLineShiftToNoteId))];
+
     const resolvedNotes = computed<NoteGroup[]>(() => {
         const notes = props.notes ?? [];
 
         // case: string[]
         if (notes.length > 0 && typeof notes[0] === 'string') {
-            const validIds = (notes as string[]).filter(isValidLineField).map(applyLineShiftToNoteId);
             return [
                 {
-                    items: validIds,
+                    items: resolveNoteIds(notes as string[]),
                     color: defaultHighlightColors[0],
                 },
             ];
@@ -214,7 +216,7 @@ export function useResolveHighlightedScoreProps(props: {
         // case: NoteGroup[]
         return (notes as NoteGroup[]).map((group, index) => ({
             ...group,
-            items: group.items.filter(isValidLineField).map(applyLineShiftToNoteId),
+            items: resolveNoteIds(group.items),
             color: group.color || defaultHighlightColors[index % defaultHighlightColors.length],
         }));
     });
@@ -233,8 +235,9 @@ export function useResolveHighlightedScoreProps(props: {
     }
 
     // The linked sections of a section, those of a voice only: a linked section is always in a voice of its own.
+    // Each one once, however many keys of the pattern link it.
     function resolveLinkedSections(section: Section): LinkedSection[] {
-        return (section.linkedSections ?? [])
+        const resolved = (section.linkedSections ?? [])
             .filter((linked) => isValidSection(linked) && (linked.type === 'text' ? resolveVoice(linked.verse) : resolveVoice(linked.voice)))
             .map((linked) => ({
                 type: linked.type ?? 'notes',
@@ -244,6 +247,7 @@ export function useResolveHighlightedScoreProps(props: {
                 endLine: applyLineShift(linked.endLine),
                 gaps: resolveGaps(linked),
             }));
+        return [...new Map(resolved.map((linked) => [JSON.stringify(linked), linked])).values()];
     }
 
     const resolvedSections = computed<SectionGroup[]>(() => {
