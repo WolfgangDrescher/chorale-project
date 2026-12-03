@@ -1,6 +1,10 @@
+<script setup>
+const logoShape = useLogoShape();
+</script>
+
 <template>
     <g>
-        <use class="skin" href="/favicon.svg#face" />
+        <use class="skin" :href="logoShape('face')" />
         <slot></slot>
         <g class="eyes">
             <ellipse class="eye" cx="27.4" cy="29.5" rx="2.8" ry="3.4" />

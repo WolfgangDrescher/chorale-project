@@ -5,6 +5,8 @@ const props = defineProps({
 
 const digits = computed(() => String(props.statusCode));
 const badgeClip = useId();
+
+const logoShape = useLogoShape();
 </script>
 
 <template>
@@ -18,7 +20,7 @@ const badgeClip = useId();
                 <rect class="skin" width="64" height="64" />
                 <BachWig class="text-white" />
                 <g class="bach">
-                    <use class="skin" href="/favicon.svg#face" />
+                    <use class="skin" :href="logoShape('face')" />
                     <g class="eyes">
                         <ellipse cx="27.3" cy="30" rx="3.3" ry="3.7" />
                         <ellipse cx="36.7" cy="30" rx="3.3" ry="3.7" />

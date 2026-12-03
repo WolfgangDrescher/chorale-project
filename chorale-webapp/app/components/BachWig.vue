@@ -2,11 +2,13 @@
 defineProps({
     curls: { type: Boolean, default: true },
 });
+
+const logoShape = useLogoShape();
 </script>
 
 <template>
     <g fill="currentColor">
-        <use href="/favicon.svg#dome" />
-        <use v-if="curls" href="/favicon.svg#curls" />
+        <use :href="logoShape('dome')" />
+        <use v-if="curls" :href="logoShape('curls')" />
     </g>
 </template>

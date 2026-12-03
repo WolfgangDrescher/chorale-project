@@ -40,11 +40,13 @@ watch(isAwake, (awake) => {
         peekLater();
     }
 });
+
+const logoShape = useLogoShape();
 </script>
 
 <template>
     <svg ref="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" :class="{ awake: isAwake, peeking: isPeeking }">
-        <use href="/favicon.svg#logo" />
+        <use :href="logoShape('logo')" />
         <g class="eyelids" @animationend.self="stopPeeking">
             <g class="eyes">
                 <ellipse cx="27.3" cy="30" rx="3.3" ry="3.7" fill="#fff" />

@@ -18,6 +18,8 @@ const curls = [
 }));
 
 const pallor = useId();
+
+const logoShape = useLogoShape();
 </script>
 
 <template>
@@ -31,11 +33,11 @@ const pallor = useId();
         <g class="head">
             <BachWig :curls="false" />
             <BachFace>
-                <use class="pallor" href="/favicon.svg#face" :fill="`url(#${pallor})`" />
+                <use class="pallor" :href="logoShape('face')" :fill="`url(#${pallor})`" />
             </BachFace>
         </g>
         <g v-for="curl in curls" :key="curl.shape" class="roll" :style="curl.style">
-            <use class="drop" :href="`/favicon.svg#${curl.shape}`" fill="currentColor" />
+            <use class="drop" :href="logoShape(curl.shape)" fill="currentColor" />
         </g>
     </ErrorSceneStage>
 </template>
