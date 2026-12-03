@@ -312,18 +312,19 @@ Verzierungen auf Zwischenschlägen werden dabei ignoriert.
 ### Durchgang
 
 Meist erreicht der Sopran die Septime im Durchgang von der :deg{v="4" upper}
-her. Oft löst sich die :fb{v="7"} aber bereits in der nächsten Achtel in
-eine :fb{v="6"} auf, wodurch eine Anticipatio der :deg{v="2" upper} über
-der :deg{v="4" bass} entsteht. Nur in :chorale{id="chor083"}, T. 14, wird die
-Septime nicht über einen Durchgang in Vierteln erreicht, sondern über einen in
-Achteln: Die :deg{v="4" upper} davor ist eine Achtel auf dem Zwischenschlag.
+her. Oft löst sich die :fb{v="7"} aber bereits in der nächsten Achtel in eine
+:fb{v="6"} auf, wodurch eine Anticipatio der :deg{v="2" upper} über der
+:deg{v="4" bass} entsteht. Nur in
+:chorale{id="chor083" highlight-query="passing-eighth"}, T. 14, wird die Septime
+nicht über einen Durchgang in Vierteln erreicht, sondern über einen in Achteln:
+Die :deg{v="4" upper} davor ist eine Achtel auf dem Zwischenschlag.
 
 ::score-examples
-:::score-example{chorale-id="chor017" measures="3-4"}
+:::score-example{chorale-id="chor017" highlight-query="passing-quarter" measures="3-4"}
 :::
-:::score-example{chorale-id="chor297" measures="1-2"}
+:::score-example{chorale-id="chor297" highlight-query="passing-quarter" measures="1-2"}
 :::
-:::score-example{chorale-id="chor083" measures="13-14"}
+:::score-example{chorale-id="chor083" highlight-query="passing-eighth" measures="13-14"}
 :::
 ::
 
@@ -332,30 +333,31 @@ Achteln: Die :deg{v="4" upper} davor ist eine Achtel auf dem Zwischenschlag.
 Ebenso oft ist die Septime vorbereitet. Die :deg{v="3" upper} klingt schon über
 dem Basston davor als Konsonanz, gehalten oder neu angeschlagen, und erst der
 Schritt des Basses zur :deg{v="4" bass} bzw. :deg{v="4+" bass} macht sie zur
-Septime.
-In :chorale{id="chor013"} und :chorale{id="chor341"} ist im Cantus firmus vor
-dem neuen Anschlag eine untere Wechselnote eingeschoben. Die drei gehaltenen
+Septime. In :chorale{id="chor013" highlight-query="syncopation"}, T. 6, und
+:chorale{id="chor341" highlight-query="syncopation"}, T. 8, ist im Cantus firmus
+vor dem neuen Anschlag eine untere Wechselnote eingeschoben. Die drei gehaltenen
 Fälle stehen im 3/4-Takt, die Septime fällt dort auf die zweite Zählzeit.
 
 ::score-examples
-:::score-example{chorale-id="chor047" measures="9-10"}
+:::score-example{chorale-id="chor047" highlight-query="syncopation" measures="9-10"}
 :::
-:::score-example{chorale-id="chor203" measures="6-7"}
+:::score-example{chorale-id="chor203" highlight-query="syncopation" measures="6-7"}
 :::
 ::
 
 ### Sprung
 
-Frei angesprungen wird die Septime nur zweimal: In :chorale{id="chor292"}
-springt der Sopran eine Terz abwärts in sie hinein, in :chorale{id="chor321"}
-eine Terz aufwärts in die verminderte Septime über :deg{v="4+" bass}. In
-:chorale{id="chor146"} erreicht er die verminderte Septime schrittweise von
-unten.
+Frei angesprungen wird die Septime nur zweimal: In
+:chorale{id="chor292" highlight-query="leap"}, T. 2, springt der Sopran eine
+Terz abwärts in sie hinein, in :chorale{id="chor321" highlight-query="leap"},
+T. 2, eine Terz aufwärts in die verminderte Septime über :deg{v="4+" bass}. In
+:chorale{id="chor146" highlight-query="step-below"}, T. 9, erreicht er die
+verminderte Septime schrittweise von unten.
 
 ::score-examples
-:::score-example{chorale-id="chor292" measures="1-2"}
+:::score-example{chorale-id="chor292" highlight-query="leap" measures="1-2"}
 :::
-:::score-example{chorale-id="chor321" measures="1-2"}
+:::score-example{chorale-id="chor321" highlight-query="leap" measures="1-2"}
 :::
 ::
 
@@ -373,5 +375,5 @@ Moll eine kleine.
 Geht der Bass :deg{v="4+ 5 1" bass}, ist die Septime über :deg{v="4+" bass}
 immer vermindert, die Wendung steht also nur in Moll.
 
-::score-example{chorale-id="chor047" measures="11-12"}
+::score-example{chorale-id="chor047" highlight-query="diminished-seventh" measures="11-12"}
 ::

@@ -174,7 +174,7 @@ Cantus firmus fallen 119 von 2264 auf eine leichte, und in 58 davon wiederholt
 er nur den Ton der Zählzeit davor. Die Kadenz ist mit der betonten Silbe schon
 erreicht, die unbetonte Schlusssilbe bekommt denselben Ton noch einmal.
 
-::score-example{chorale-id="chor008" measures="1-2"}
+::score-example{chorale-id="chor008" highlight-query="repeated-final-note" measures="1-2"}
 ::
 
 Der Bass behandelt die Stelle genauso und wechselt in keiner der 58 Kadenzen den
@@ -191,10 +191,11 @@ davor, Achtel auf Zwischenschlägen bleiben außer Acht. Nur in zwei der 14 Fäl
 springt der Bass eine Oktave
 aufwärts (:query-ref{show-title id="bass-leaps-octave-up"}).
 
-Einzig in :chorale{id="chor244"}, T. 10, läuft der Bass in Achteln weiter: Er
-umspielt seinen Ton mit der Unteroktave und geht unter der Fermate im Durchgang
-zur nächsten Phrase. Sonst gibt es Bewegung nur in den Mittelstimmen, etwa wenn
-ein Vorhalt erst unter der Fermate aufgelöst wird.
+Einzig in :chorale{id="chor244" highlight-query="bass-repeats-note"}, T. 10,
+läuft der Bass in Achteln weiter: Er umspielt seinen Ton mit der Unteroktave und
+geht unter der Fermate im Durchgang zur nächsten Phrase. Sonst gibt es Bewegung
+nur in den Mittelstimmen, etwa wenn ein Vorhalt erst unter der Fermate aufgelöst
+wird.
 
 Für das Komponieren eigener Choräle heißt das: Wiederholt der Cantus firmus
 seinen Schlusston auf leichter Zählzeit, gehört der Schlussklang (die Ultima)
