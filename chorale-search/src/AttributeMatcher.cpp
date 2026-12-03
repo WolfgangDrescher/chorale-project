@@ -841,9 +841,9 @@ std::optional<bool> otherVoiceKeyMatches(const HumdrumChorale& chorale, std::siz
         if (!weight || weight->isNull()) return std::nullopt;
         matched = isWildcard(allowed) || inList(allowed, std::string(*weight));
     } else if (positionKey.is(PatternKeyId::Deg)) {
-        hum::HTp degree = tokenBesideOnLine(lineToken, chorale.spine(kDegKey, voice), true);
+        const std::optional<std::string> degree = chorale.soundingDegreeAtLine(voice, lineToken->getLineNumber());
         if (!degree) return std::nullopt;
-        matched = isWildcard(allowed) || degInList(allowed, std::string(*degree));
+        matched = isWildcard(allowed) || degInList(allowed, *degree);
     } else {
         // The whole note, from where it was struck.
         hum::HTp note = attackOf(tokenBesideOnLine(lineToken, chorale.spine(kKernKey, voice), true));

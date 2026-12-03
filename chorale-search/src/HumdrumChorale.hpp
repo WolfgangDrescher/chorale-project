@@ -64,6 +64,10 @@ public:
     // The same, but where the voice holds its note, the token of that note.
     hum::HTp soundingTokenAtLine(const std::string& feature, std::size_t voice, int lineNumber) const;
 
+    // The degree of the note `voice` sounds on `lineNumber`. **deg has it where the note was struck,
+    // so a note held into another key is measured in the key of the line.
+    std::optional<std::string> soundingDegreeAtLine(std::size_t voice, int lineNumber) const;
+
     // The field of the spine on `lineNumber`, a null token included.
     hum::HTp fieldAtLine(const std::string& feature, std::size_t voice, int lineNumber) const;
 

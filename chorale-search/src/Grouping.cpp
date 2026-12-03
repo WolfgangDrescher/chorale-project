@@ -70,6 +70,13 @@ bool repeatsPitch(const HumdrumChorale& chorale, std::size_t voice, std::size_t 
     return hum::Convert::kernToBase40(std::string(*previous)) == hum::Convert::kernToBase40(std::string(*current));
 }
 
+// What `voice` sounds on `line` in the spine of `feature`, the note it holds included.
+std::string soundingValue(const HumdrumChorale& chorale, const std::string& feature, std::size_t voice, std::size_t line) {
+    if (feature == "deg") return chorale.soundingDegreeAtLine(voice, static_cast<int>(line)).value_or("");
+    hum::HTp token = chorale.soundingTokenAtLine(feature, voice, static_cast<int>(line));
+    return token ? std::string(*token) : "";
+}
+
 // The intervals or scale degrees of the other voice across the match; kHeldNoteValue where it holds a
 // note into it. As written, an interval is not replaced by its complement.
 std::vector<std::string> notesInOwnRhythm(const FeatureRead& read, const FoundMatch& match, bool asWritten) {
@@ -95,8 +102,7 @@ std::vector<std::string> notesInOwnRhythm(const FeatureRead& read, const FoundMa
         values.push_back(std::move(value));
     }
     if (!attacksFirstNote && !readsIntervals) {
-        hum::HTp held = match.chorale.soundingTokenAtLine(read.feature, *read.notesOfVoice, static_cast<int>(match.firstLine()));
-        values.insert(values.begin(), held ? std::string(*held) : "");
+        values.insert(values.begin(), soundingValue(match.chorale, read.feature, *read.notesOfVoice, match.firstLine()));
     }
     if (!attacksFirstNote) values.insert(values.begin(), kHeldNoteValue);
     if (!attacksLastNote) values.push_back(kHeldNoteValue);
@@ -122,10 +128,7 @@ std::string valueAt(const FeatureRead& read, const FoundMatch& match, std::size_
         if (!keyContext) return "";
         return read.feature == "key" ? keyContext->key : read.feature == "keyDeg" ? keyContext->keyDeg : keyContext->mode;
     }
-    if (read.voice) {
-        hum::HTp token = match.chorale.soundingTokenAtLine(read.feature, *read.voice, static_cast<int>(line));
-        return token ? std::string(*token) : "";
-    }
+    if (read.voice) return soundingValue(match.chorale, read.feature, *read.voice, line);
     // The spines of the hint pairs and of fb belong to the bass.
     const std::size_t spineVoice = isHintPairFeature(read.feature) || read.feature == "fb" ? 1 : match.result.voice;
     hum::HTp token = match.chorale.tokenAtLine(read.feature, spineVoice, static_cast<int>(line));

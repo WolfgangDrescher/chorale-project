@@ -183,6 +183,26 @@ TEST_CASE(matcher_kern_pitch_and_fermata_combine_in_one_value) {
     CHECK(foundPosition7);
 }
 
+TEST_CASE(matcher_reads_the_degree_of_a_held_note_of_another_voice_in_the_key_of_the_line) {
+    std::istringstream contents(
+        "**kern\t**kern\t**kern\t**kern\n"
+        "*clefF4\t*clefGv2\t*clefG2\t*clefG2\n"
+        "*M4/4\t*M4/4\t*M4/4\t*M4/4\n"
+        "*g:\t*g:\t*g:\t*g:\n"
+        "=1\t=1\t=1\t=1\n"
+        "[2G\t2B-\t2d\t2gg\n"
+        "*c:\t*c:\t*c:\t*c:\n"
+        "2G]\t4Bn\t2d\t4gg\n"
+        ".\t4c\t.\t4ff\n"
+        "==\t==\t==\t==\n*-\t*-\t*-\t*-\n");
+    HumdrumChorale chorale(contents, "held-into-a-key-test");
+    const auto count = [&](const char* degree) {
+        return AttributeMatcher("kern", {PatternPosition{.keys = {{"@1:deg", {degree}}}}}).findAll(chorale, 4).size();
+    };
+    CHECK_EQ(count("1"), std::size_t{1});
+    CHECK_EQ(count("5"), std::size_t{2});
+}
+
 TEST_CASE(matcher_kern_value_without_natural_sign_matches_a_token_with_one) {
     std::istringstream contents(
         "**kern\t**kern\t**kern\t**kern\n"

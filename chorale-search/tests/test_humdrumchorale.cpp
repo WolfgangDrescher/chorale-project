@@ -461,3 +461,21 @@ TEST_CASE(key_context_is_null_above_the_first_key_designation_and_out_of_range) 
 }
 
 TEST_MAIN()
+
+TEST_CASE(a_note_held_into_another_key_has_its_degree_there) {
+    std::istringstream contents(
+        "**kern\t**kern\t**kern\t**kern\n"
+        "*g:\t*g:\t*g:\t*g:\n"
+        "=1\t=1\t=1\t=1\n"
+        "[2G\t2B-\t2d\t2gg\n"
+        "*c:\t*c:\t*c:\t*c:\n"
+        "2G]\t4Bn\t2d\t4gg\n"
+        ".\t4c\t.\t4ff\n"
+        "==\t==\t==\t==\n*-\t*-\t*-\t*-\n");
+    HumdrumChorale chorale(contents, "held-into-a-key-test");
+    CHECK_EQ(chorale.soundingDegreeAtLine(1, 4).value_or(""), std::string("1"));
+    CHECK_EQ(chorale.soundingDegreeAtLine(1, 6).value_or(""), std::string("5"));
+    CHECK_EQ(chorale.soundingDegreeAtLine(1, 7).value_or(""), std::string("5"));
+    // The leading tone the alto strikes in the new key is read from **deg.
+    CHECK_EQ(chorale.soundingDegreeAtLine(2, 6).value_or(""), std::string("7+"));
+}

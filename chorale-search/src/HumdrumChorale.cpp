@@ -278,6 +278,18 @@ hum::HTp HumdrumChorale::soundingTokenAtLine(const std::string& feature, std::si
     return token && token->isNull() ? token->resolveNull() : token;
 }
 
+std::optional<std::string> HumdrumChorale::soundingDegreeAtLine(std::size_t voice, int lineNumber) const {
+    hum::HTp degree = soundingTokenAtLine("deg", voice, lineNumber);
+    if (!degree || !degree->isData()) return std::nullopt;
+    hum::HTp note = soundingTokenAtLine("kern", voice, lineNumber);
+    const KeyContext* keyAtNoteAttack = keyContextAtLine(degree->getLineNumber());
+    const KeyContext* keyAtSustain = keyContextAtLine(lineNumber);
+    const bool keyChanged = keyAtNoteAttack && keyAtSustain && *keyAtNoteAttack != *keyAtSustain;
+    if (!keyChanged || !note || !note->isData() || note->isRest()) return std::string(*degree);
+    if (keyAtSustain->key == kUndefinedKey) return std::nullopt;
+    return keyScaleDegree(*note, keyAtSustain->key, keyAtSustain->mode);
+}
+
 hum::HTp HumdrumChorale::fieldAtLine(const std::string& feature, std::size_t voice, int lineNumber) const {
     hum::HTp start = spine(feature, voice);
     if (!start) return nullptr;
