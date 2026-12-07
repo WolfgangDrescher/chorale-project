@@ -5,8 +5,8 @@
 //
 // With expected notes (see useExpectedDiminutions) only their chorales are compared, note by
 // note: each note says whether it is expected and whether uncertain, and the expected notes
-// neither query finds are `missing`.
-export function useQueryComparison(baseQuery, draftQuery, expectedChorales) {
+// neither query finds are `missing`. Of a figure only the note at `judgedPosition` is compared.
+export function useQueryComparison(baseQuery, draftQuery, expectedChorales, judgedPosition) {
     const pending = ref(false);
     const preferredUnit = ref('note');
 
@@ -52,6 +52,12 @@ export function useQueryComparison(baseQuery, draftQuery, expectedChorales) {
 
     const noteKey = ({ voice, line }) => `${voice}:${line}`;
 
+    function comparedLines(positionLines = {}) {
+        const position = toValue(judgedPosition);
+        if (!position) return Object.values(positionLines);
+        return position in positionLines ? [positionLines[position]] : [];
+    }
+
     // Each unit a chorale's results hold, under a key that tells it from the others.
     function collectUnits(choraleResults) {
         const units = new Map();
@@ -60,7 +66,7 @@ export function useQueryComparison(baseQuery, draftQuery, expectedChorales) {
                 units.set(`${voice}:${startLine}-${endLine}`, { voice, startLine, endLine });
                 continue;
             }
-            for (const line of Object.values(positionLines ?? {})) units.set(noteKey({ voice, line }), { voice, line });
+            for (const line of comparedLines(positionLines)) units.set(noteKey({ voice, line }), { voice, line });
         }
         return units;
     }

@@ -15,11 +15,12 @@ const draftQuery = useLocalStorage('chorale-query-comparison-draft', '');
 // The diminution whose annotated notes are the expected result, 'none' for no expectation.
 const expectedDiminution = useLocalStorage('chorale-query-comparison-expected', 'none');
 const expectedChorales = useExpectedDiminutions(expectedDiminution);
+const judgedPosition = computed(() => DIMINUTIONS.find(({ id }) => id === expectedDiminution.value)?.judgedPosition);
 const isAnnotated = (diminutionId) => Object.values(DIMINUTION_ANNOTATIONS).some((diminutions) => diminutions[diminutionId]);
 
 const {
     base, draft, pending, compare, compared, preferredUnit, notesAvailable, unit, hasExpectation, chorales, totals, accuracies,
-} = useQueryComparison(baseQuery, draftQuery, expectedChorales);
+} = useQueryComparison(baseQuery, draftQuery, expectedChorales, judgedPosition);
 
 // Each editor hands its query to the other one: the base to start a draft from, the draft to
 // become the base of the next one.

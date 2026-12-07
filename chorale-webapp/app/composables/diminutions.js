@@ -2,10 +2,11 @@ import annotations from '~~/../annotations/bach-diminutions.json';
 import queries from '~~/../chorale-search/queries/diminutions.json';
 
 // The diminutions of the analysis layer. Every position their queries name ("as": "$note") is a
-// note marked in the color of the diminution; the tests of chorale-search check the queries.
+// note marked in the color of the diminution; the tests of chorale-search check the queries. Of a figure
+// only the note at `judgedPosition` is compared with the expectation.
 export const DIMINUTIONS = [
     { id: 'consonantLeap', color: 'green' },
-    { id: 'suspension', color: 'blue' },
+    { id: 'suspension', color: 'blue', judgedPosition: '$suspension' },
     { id: 'neighborNote', color: 'orange' },
     { id: 'passingNote', color: 'amber' },
     { id: 'accentedPassingNote', color: 'red' },
@@ -46,14 +47,15 @@ const VOICES = ['bass', 'tenor', 'alto', 'soprano'];
 export function useExpectedDiminutions(diminutionId) {
     const chorales = shallowRef(new Map());
 
-    async function loadChorale(choraleId, annotationsOfDiminution) {
+    async function loadChorale(choraleId, annotationsOfDiminution, judgedPosition) {
         const { positions } = await $fetch(`/positions/bach-370-chorales/${choraleId}.json`);
         // The first line of a position, as the tests of chorale-search read it.
         const lines = Object.fromEntries(Object.entries(positions).reverse().map(([line, position]) => [position, Number(line)]));
         const notes = annotationsOfDiminution.flatMap((annotation) => {
             if (Array.isArray(annotation)) return [{ position: annotation[0], voiceName: annotation[1], uncertain: annotation[2] === '?' }];
             const { voice, uncertain = false, ...positionsByRole } = annotation;
-            return Object.values(positionsByRole).map((position) => ({ position, voiceName: voice, uncertain }));
+            const judged = judgedPosition ? [positionsByRole[judgedPosition.slice(1)]] : Object.values(positionsByRole);
+            return judged.map((position) => ({ position, voiceName: voice, uncertain }));
         });
         const byKey = new Map();
         for (const { position, voiceName, uncertain } of notes) {
@@ -68,7 +70,8 @@ export function useExpectedDiminutions(diminutionId) {
         chorales.value = new Map();
         if (import.meta.server) return;
         const annotated = Object.entries(DIMINUTION_ANNOTATIONS).filter(([, diminutions]) => diminutions[id]);
-        const loaded = await Promise.all(annotated.map(([choraleId, diminutions]) => loadChorale(choraleId, diminutions[id])));
+        const { judgedPosition } = DIMINUTIONS.find((diminution) => diminution.id === id) ?? {};
+        const loaded = await Promise.all(annotated.map(([choraleId, diminutions]) => loadChorale(choraleId, diminutions[id], judgedPosition)));
         if (toValue(diminutionId) === id) chorales.value = new Map(loaded);
     }, { immediate: true });
 
