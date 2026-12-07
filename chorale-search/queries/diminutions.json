@@ -18,29 +18,36 @@
     "suspension": [
         {
             "feature": "hint-**",
-            "voices": "@upper",
+            "voices": "@lower, @upper",
+            "hintReduceCompound": true,
             "pattern": [
-                { "as": "$preparation", "attack": true },
+                { "as": "$preparation", "attack": true, "!hint-@pair": ["2", "7", "A4", "d5", "A5", "d4"] },
+                { "repeat": "*", "sustain": true },
                 {
                     "as": "$suspension",
                     "sustain": true,
                     "hint-@pair": ["2", "7", "A4", "d5", "A5", "d4"],
                     "@anyOther": { "attack": true, "metweight": ["s", "hs", "w"] }
                 },
+                { "repeat": "*", "sustain": true },
                 { "as": "$resolution", "mint": "-2" }
             ]
         },
         {
             "feature": "hint-**",
-            "voices": "@lower",
+            "voices": "@lower, @upper",
+            "hintReduceCompound": true,
             "pattern": [
-                { "as": "$preparation", "attack": true },
+                { "as": "$preparation", "attack": true, "!hint-@pair": ["2", "7", "A4", "d5", "A5", "d4"] },
+                { "repeat": "*", "sustain": true },
                 {
                     "as": "$suspension",
-                    "sustain": true,
+                    "attack": true,
+                    "mint": "P1",
                     "hint-@pair": ["2", "7", "A4", "d5", "A5", "d4"],
                     "@anyOther": { "attack": true, "metweight": ["s", "hs", "w"] }
                 },
+                { "repeat": "*", "sustain": true },
                 { "as": "$resolution", "mint": "-2" }
             ]
         }
