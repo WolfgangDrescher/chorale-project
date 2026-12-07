@@ -1,5 +1,5 @@
-import annotations from '../../../annotations/bach-diminutions.json';
-import queries from '../../../chorale-search/queries/diminutions.json';
+import annotations from '~~/../annotations/bach-diminutions.json';
+import queries from '~~/../chorale-search/queries/diminutions.json';
 
 // The diminutions of the analysis layer. Every position their queries name ("as": "$note") is a
 // note marked in the color of the diminution; the tests of chorale-search check the queries.
@@ -33,7 +33,7 @@ function chipAngle(index, count) {
 
 // The annotator of the development server saves to the file while it annotates, which would reload the page.
 if (import.meta.hot) {
-    import.meta.hot.accept('../../../annotations/bach-diminutions.json', (module) => {
+    import.meta.hot.accept('~~/../annotations/bach-diminutions.json', (module) => {
         for (const choraleId of Object.keys(DIMINUTION_ANNOTATIONS)) delete DIMINUTION_ANNOTATIONS[choraleId];
         Object.assign(DIMINUTION_ANNOTATIONS, module.default);
     });
