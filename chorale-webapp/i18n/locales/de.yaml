@@ -5,7 +5,7 @@ workInProgressDescription: Inhalte und Funktionen kommen laufend dazu und könne
 projectProgressTitle: Stand des Projekts
 projectProgressModulations: Tonarten
 projectProgressModulationsCount: "{annotated} von {total} Chorälen annotiert"
-projectProgressModulationsExplanation: "Die Modulationen werden von Hand annotiert. Nur in annotierten Chorälen lässt sich sinnvoll nach Stufen ({deg}) und Tonarten ({key}, {mode}, {keyDeg}) suchen, in allen anderen gilt die Ausgangstonart für den ganzen Choral. In der Ansicht eines Chorals lassen sie sich mit «{annotateKeys}» ergänzen oder korrigieren."
+projectProgressModulationsExplanation: "Die Modulationen werden von Hand annotiert. Nur in annotierten Chorälen lässt sich sinnvoll nach Skalenstufen ({deg}) und Tonarten ({key}, {mode}, {keyDeg}) suchen, in allen anderen gilt die Ausgangstonart für den ganzen Choral. In der Ansicht eines Chorals lassen sie sich mit «{annotateKeys}» ergänzen oder korrigieren."
 projectProgressAnnotated: annotiert
 projectProgressOpen: offen
 projectProgressToChorales: Zu den Chorälen
