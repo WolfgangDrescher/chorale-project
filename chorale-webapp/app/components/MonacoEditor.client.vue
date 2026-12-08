@@ -29,6 +29,11 @@ const props = defineProps({
         type: Number,
         default: null,
     },
+    // The model of another editor to edit in its place, as the fullscreen editor does.
+    sharedModel: {
+        type: Object,
+        default: null,
+    },
 });
 
 const height = ref(props.minHeight);
@@ -69,7 +74,7 @@ onMounted(() => {
             });
         }
         editor = monaco.editor.create(monacoEl.value, Object.assign({
-            value: modelValue.value,
+            ...(props.sharedModel ? { model: props.sharedModel } : { value: modelValue.value }),
             language: 'json',
             scrollBeyondLastLine: false,
             // wordWrap: 'on',
@@ -86,8 +91,14 @@ onMounted(() => {
             overviewRulerLanes: 0,
             theme: 'vs-dark',
         }, props.options));
-        editor.getModel().onDidChangeContent(() => modelValue.value = editor.getValue());
+        editor.onDidChangeModelContent(() => modelValue.value = editor.getValue());
         editor.onDidChangeCursorSelection(({ selection }) => hasSelection.value = !selection.isEmpty());
+
+        if (props.sharedModel) editor.focus();
+
+        editor.onDidContentSizeChange(keepCornerButtonOffScrollbar);
+        editor.onDidLayoutChange(keepCornerButtonOffScrollbar);
+        keepCornerButtonOffScrollbar();
 
         if (props.maxHeight) {
             const fitHeightToContent = () => {
@@ -112,6 +123,41 @@ onMounted(() => {
         }
     });
 });
+
+onBeforeUnmount(() => editor?.dispose());
+
+const emit = defineEmits(['closeFullscreen']);
+
+const CORNER_BUTTON_MARGIN = 4;
+const cornerButtonRight = ref(CORNER_BUTTON_MARGIN);
+
+function keepCornerButtonOffScrollbar() {
+    const { height, verticalScrollbarWidth } = editor.getLayoutInfo();
+    const scrolls = editor.getScrollHeight() > height;
+    cornerButtonRight.value = CORNER_BUTTON_MARGIN + (scrolls ? verticalScrollbarWidth : 0);
+}
+
+const isFullscreen = ref(false);
+const fullscreenModel = shallowRef(null);
+const enclosingForm = shallowRef(null);
+
+function openFullscreen() {
+    fullscreenModel.value = editor.getModel();
+    enclosingForm.value = monacoEl.value.closest('form');
+    isFullscreen.value = true;
+}
+
+// Focus returning to the fullscreen button would open its tooltip.
+function focusEditorAfterFullscreen(event) {
+    event.preventDefault();
+    editor.focus();
+}
+
+function submitFromFullscreen() {
+    if (!enclosingForm.value) return;
+    isFullscreen.value = false;
+    enclosingForm.value.requestSubmit();
+}
 
 // On a touch screen Monaco can neither select all text nor paste from outside the editor.
 const isTouchScreen = useMediaQuery('(pointer: coarse)');
@@ -158,12 +204,26 @@ function clear() {
 
 <template>
     <div class="flex w-full flex-col" :class="maxHeight ? undefined : 'h-full'">
-        <div
-            ref="monacoEl"
-            :class="maxHeight ? undefined : 'min-h-75 flex-1'"
-            :style="maxHeight ? { height: `${height}px` } : undefined"
-        ></div>
-        <div v-if="isTouchScreen" class="flex justify-end gap-1 pt-1">
+        <div class="relative flex flex-col" :class="maxHeight ? undefined : 'flex-1'">
+            <div
+                ref="monacoEl"
+                :class="maxHeight ? undefined : 'min-h-75 flex-1'"
+                :style="maxHeight ? { height: `${height}px` } : undefined"
+            ></div>
+            <UTooltip :text="$t(sharedModel ? 'closeFullscreenEditor' : 'fullscreenEditor')">
+                <UButton
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    :icon="sharedModel ? 'lucide:minimize-2' : 'lucide:maximize-2'"
+                    :aria-label="$t(sharedModel ? 'closeFullscreenEditor' : 'fullscreenEditor')"
+                    class="absolute top-1 z-10 bg-neutral-900/70 text-white/60 hover:bg-neutral-700 hover:text-white"
+                    :style="{ right: `${cornerButtonRight}px` }"
+                    @click="sharedModel ? emit('closeFullscreen') : openFullscreen()"
+                />
+            </UTooltip>
+        </div>
+        <div v-if="isTouchScreen" class="flex justify-end gap-1 pt-1" :class="sharedModel ? 'px-4' : undefined">
             <UButton
                 v-if="canReadClipboard"
                 color="neutral"
@@ -183,5 +243,35 @@ function clear() {
                 @click="clear"
             />
         </div>
+        <UModal
+            v-if="!sharedModel"
+            v-model:open="isFullscreen"
+            fullscreen
+            :title="$t('fullscreenEditor')"
+            :close="false"
+            :content="{ onCloseAutoFocus: focusEditorAfterFullscreen }"
+            :ui="{ header: 'sr-only', body: 'p-0 sm:p-0', footer: 'justify-end' }"
+        >
+            <template #body>
+                <div
+                    class="h-full"
+                    @keydown.ctrl.enter.capture.prevent.stop="submitFromFullscreen"
+                    @keydown.meta.enter.capture.prevent.stop="submitFromFullscreen"
+                >
+                    <LazyMonacoEditor
+                        v-model="modelValue"
+                        :shared-model="fullscreenModel"
+                        :schema="schema"
+                        :schema-uri="schemaUri"
+                        :options="options"
+                        @close-fullscreen="isFullscreen = false"
+                    />
+                </div>
+            </template>
+            <template #footer>
+                <UButton color="neutral" variant="ghost" :label="$t('closeFullscreenEditor')" @click="isFullscreen = false" />
+                <UButton v-if="enclosingForm" :label="$t('submit')" @click="submitFromFullscreen" />
+            </template>
+        </UModal>
     </div>
 </template>

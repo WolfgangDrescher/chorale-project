@@ -50,6 +50,8 @@ openInSearch: In der Suche öffnen
 openChoralePage: Choralseite öffnen
 searchError: Die Suche ist fehlgeschlagen.
 formatQuery: Formatieren
+fullscreenEditor: Im Vollbild bearbeiten
+closeFullscreenEditor: Vollbild schliessen
 clearQuery: Leeren
 queryCleared: Query geleert
 pasteQuery: Query ersetzen
