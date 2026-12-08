@@ -1,5 +1,5 @@
 <script setup>
-import { useClipboard, useMediaQuery } from '@vueuse/core';
+import { useClipboard, useMediaQuery, useWindowSize } from '@vueuse/core';
 import * as monaco from 'monaco-editor';
 import { jsonDefaults } from 'monaco-editor/language/json/monaco.contribution';
 
@@ -19,8 +19,8 @@ const props = defineProps({
         type: String,
         default: 'inmemory://schema/chorale-search-query.json',
     },
-    // Without a maxHeight the editor fills its parent, at least as tall as minHeight. With one,
-    // it grows with its content between minHeight and maxHeight (in px) and scrolls beyond that.
+    // The editor grows with its content between minHeight and maxHeight (in px) and scrolls beyond
+    // that. Without a maxHeight it grows up to a share of the window.
     minHeight: {
         type: Number,
         default: 300,
@@ -29,14 +29,21 @@ const props = defineProps({
         type: Number,
         default: null,
     },
-    // The model of another editor to edit in its place, as the fullscreen editor does.
+    // The model of another editor to edit in its place, as the fullscreen editor does. Such an
+    // editor fills its parent.
     sharedModel: {
         type: Object,
         default: null,
     },
 });
 
+const MAX_SHARE_OF_WINDOW = 0.6;
+const { height: windowHeight } = useWindowSize();
+const maxHeight = computed(() => props.maxHeight ?? Math.round(windowHeight.value * MAX_SHARE_OF_WINDOW));
+
 const height = ref(props.minHeight);
+// What the content alone asks for, so that a page can keep editors side by side equally tall.
+const contentHeight = defineModel('contentHeight', { type: Number, default: 0 });
 
 const monacoEl = ref();
 let editor = null;
@@ -53,6 +60,17 @@ function replaceText(range, text) {
 function replaceAll(text) {
     replaceText(editor.getModel().getFullModelRange(), text);
 }
+
+function fitHeightToContent() {
+    if (!editor || props.sharedModel) return;
+    contentHeight.value = Math.min(editor.getContentHeight(), maxHeight.value);
+    height.value = Math.min(Math.max(contentHeight.value, props.minHeight), maxHeight.value);
+    // Laid out at once, or the new line scrolls the content until the layout follows.
+    monacoEl.value.style.height = `${height.value}px`;
+    editor.layout({ width: monacoEl.value.clientWidth, height: height.value });
+}
+
+watch([() => props.minHeight, maxHeight], fitHeightToContent);
 
 watch(modelValue, (newValue) => {
     if (!editor) return;
@@ -100,13 +118,7 @@ onMounted(() => {
         editor.onDidLayoutChange(keepCornerButtonOffScrollbar);
         keepCornerButtonOffScrollbar();
 
-        if (props.maxHeight) {
-            const fitHeightToContent = () => {
-                height.value = Math.min(Math.max(editor.getContentHeight(), props.minHeight), props.maxHeight);
-                // Laid out at once, or the new line scrolls the content until the layout follows.
-                monacoEl.value.style.height = `${height.value}px`;
-                editor.layout({ width: monacoEl.value.clientWidth, height: height.value });
-            };
+        if (!props.sharedModel) {
             editor.onDidContentSizeChange(fitHeightToContent);
             fitHeightToContent();
         }
@@ -206,12 +218,12 @@ function clear() {
 </script>
 
 <template>
-    <div class="flex w-full flex-col" :class="maxHeight ? undefined : 'h-full'">
-        <div class="relative flex flex-col" :class="maxHeight ? undefined : 'flex-1'">
+    <div class="flex w-full flex-col" :class="sharedModel ? 'h-full' : undefined">
+        <div class="relative flex flex-col" :class="sharedModel ? 'flex-1' : undefined">
             <div
                 ref="monacoEl"
-                :class="maxHeight ? undefined : 'min-h-75 flex-1'"
-                :style="maxHeight ? { height: `${height}px` } : undefined"
+                :class="sharedModel ? 'flex-1' : undefined"
+                :style="sharedModel ? undefined : { height: `${height}px` }"
             ></div>
             <UTooltip :text="$t(sharedModel ? 'closeFullscreenEditor' : 'fullscreenEditor')">
                 <UButton

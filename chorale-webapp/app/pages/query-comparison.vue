@@ -25,9 +25,10 @@ const {
 // Each editor hands its query to the other one: the base to start a draft from, the draft to
 // become the base of the next one.
 const editors = [
-    { label: 'queryComparisonBase', query: baseQuery, side: base, other: draftQuery, handOver: 'queryComparisonUseAsDraft', handOverConfirmation: 'queryComparisonUseAsDraftConfirmation', handOverIcon: 'lucide:arrow-right' },
-    { label: 'queryComparisonDraft', query: draftQuery, side: draft, other: baseQuery, handOver: 'queryComparisonUseAsBase', handOverConfirmation: 'queryComparisonUseAsBaseConfirmation', handOverIcon: 'lucide:arrow-left' },
+    { label: 'queryComparisonBase', query: baseQuery, side: base, other: draftQuery, handOver: 'queryComparisonUseAsDraft', handOverConfirmation: 'queryComparisonUseAsDraftConfirmation', handOverIcon: 'lucide:arrow-right', contentHeight: ref(0) },
+    { label: 'queryComparisonDraft', query: draftQuery, side: draft, other: baseQuery, handOver: 'queryComparisonUseAsBase', handOverConfirmation: 'queryComparisonUseAsBaseConfirmation', handOverIcon: 'lucide:arrow-left', contentHeight: ref(0) },
 ];
+const tallestEditorContent = computed(() => Math.max(...editors.map(editor => editor.contentHeight.value)));
 
 // What replaces a query is asked about first, in place of the buttons that do it, unless nothing would be lost.
 const confirming = ref(null);
@@ -274,7 +275,8 @@ function highlightGroups(chorale) {
                         <MonacoEditor
                             v-model="editor.query.value"
                             :schema="choraleSearchQuerySchema"
-                            :min-height="400"
+                            v-model:content-height="editor.contentHeight.value"
+                            :min-height="Math.max(400, tallestEditorContent)"
                             :options="{ fontSize: 13, scrollBeyondLastLine: false, automaticLayout: true, minimap: { enabled: false }, scrollbar: { alwaysConsumeMouseWheel: false } }"
                         />
                         <UAlert v-if="editor.side.error.value" color="error" variant="subtle" :title="editor.side.error.value.data?.message ?? $t('searchError')" class="mt-2">
