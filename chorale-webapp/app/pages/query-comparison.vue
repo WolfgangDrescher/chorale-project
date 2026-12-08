@@ -86,7 +86,6 @@ const CHANGE_COLORS = {
     unchanged: 'rgb(100 116 139 / 0.3)',
     lost: highlightColorsByName.red,
     added: highlightColorsByName.green,
-    missing: 'transparent',
 };
 const RIGHT_COLOR = 'rgb(22 163 74)';
 const WRONG_COLOR = 'rgb(220 38 38)';
@@ -111,15 +110,16 @@ const judged = computed(() => (view.value === 'base' ? 'base' : 'draft'));
 const deviates = (change, note) => !note.uncertain && FINDS[judged.value][change] !== note.expected;
 const deviationCount = (chorale) => CHANGES.flatMap((change) => chorale[change].filter((note) => deviates(change, note))).length;
 
-// In the view of a query, the changes it finds, and those it does not where it misses an expected note.
+const findsInView = (change) => (view.value === 'comparison' ? change !== 'missing' : FINDS[view.value][change]);
+
+// What the view finds, and what it does not where it misses an expected note.
 function isShown(change, note) {
-    if (view.value === 'comparison') return true;
-    return FINDS[view.value][change] || (hasExpectation.value && note.expected);
+    return findsInView(change) || (hasExpectation.value && note.expected);
 }
 
 function fillColor(change) {
-    if (view.value === 'comparison') return CHANGE_COLORS[change];
-    return FINDS[view.value][change] ? highlightColorsByName.yellow : 'transparent';
+    if (!findsInView(change)) return 'transparent';
+    return view.value === 'comparison' ? CHANGE_COLORS[change] : highlightColorsByName.yellow;
 }
 
 // An expectation decides what is compared: its chorales, note by note.
@@ -179,10 +179,9 @@ const players = useScorePlayers(() => pagedChorales.value.map(({ choraleId }) =>
 // Falls back to the first chorale of the page.
 useScorePlayerKeyboardShortcuts(() => players.value.values().next().value);
 
-const noteId = ({ voice, line }) => `L${line}F${voice}`;
+const isFigure = ({ lines }) => lines.length > 1;
+const noteId = ({ voice, line, lines }) => `L${line ?? lines[0]}F${voice}`;
 
-// The units of a chorale as the groups a score marks: sections for matches, notes for notes,
-// which with expected notes are a group for each change and judgement, told apart by a chip.
 const CHIPS_BY_JUDGEMENT = {
     right: { icon: 'lucide:check', color: RIGHT_COLOR },
     wrong: { icon: 'lucide:x', color: WRONG_COLOR },
@@ -200,16 +199,40 @@ function judgementOf(change, note) {
 // A note both queries judge alike has a chip only where they are wrong about it.
 const hasChip = (change, judgement) => judgement !== 'right' || change === 'lost' || change === 'added';
 
+// The notes of a change as groups of circles, with expected notes a group for each judgement,
+// told apart by a chip. A figure is filled by its section and has only the chip.
+function noteGroups(change, found) {
+    const judgements = hasExpectation.value ? Object.keys(CHIPS_BY_JUDGEMENT) : [null];
+    return judgements.flatMap((judgement) => {
+        const judged = found.filter((note) => !judgement || judgementOf(change, note) === judgement);
+        const chips = judgement && hasChip(change, judgement) ? [{ ...CHIPS_BY_JUDGEMENT[judgement], angle: 45 }] : [];
+        return [
+            { color: fillColor(change), chips, items: judged.filter((note) => !isFigure(note)).map(noteId) },
+            { color: 'transparent', chips, items: chips.length ? judged.filter(isFigure).map(noteId) : [] },
+        ];
+    });
+}
+
+// A figure over its notes, hatched around the note it is compared by, which sounds until the next one.
+function figureSection({ voice, line, lines }) {
+    const section = { voice, startLine: lines[0], endLine: lines.at(-1) };
+    if (line === undefined) return section;
+    const nextLine = lines.find((other) => other > line) ?? Infinity;
+    return { ...section, gaps: [{ startLine: lines[0], endLine: line - 1 }, { startLine: nextLine, endLine: lines.at(-1) }] };
+}
+
+// A figure the view does not find has only the chip of the note it misses.
+function figureGroup(change, found) {
+    const items = findsInView(change) ? found.filter(isFigure).map(figureSection) : [];
+    return { color: fillColor(change), noteheads: true, items };
+}
+
 function highlightGroups(chorale) {
     const shown = (change) => chorale[change].filter((found) => isShown(change, found));
     if (unit.value === 'match') return { sections: CHANGES.map((change) => ({ color: fillColor(change), items: shown(change) })) };
-    if (!hasExpectation.value) return { notes: CHANGES.map((change) => ({ color: fillColor(change), items: shown(change).map(noteId) })) };
     return {
-        notes: CHANGES.flatMap((change) => Object.entries(CHIPS_BY_JUDGEMENT).map(([judgement, chip]) => ({
-            color: fillColor(change),
-            chips: hasChip(change, judgement) ? [{ ...chip, angle: 45 }] : [],
-            items: shown(change).filter((note) => judgementOf(change, note) === judgement).map(noteId),
-        }))),
+        notes: CHANGES.flatMap((change) => noteGroups(change, shown(change))),
+        sections: CHANGES.map((change) => figureGroup(change, shown(change))),
     };
 }
 </script>

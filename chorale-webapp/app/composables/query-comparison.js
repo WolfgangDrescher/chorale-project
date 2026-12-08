@@ -1,11 +1,11 @@
 // Two queries searched side by side, and what the draft finds differently from the base in each
 // chorale: the units both find (unchanged), those only the base finds (lost) and those only the
-// draft finds (added). The unit compared is a match, or a note at a position the queries name
-// ("as": "$note").
+// draft finds (added). The unit compared is a match, or the figure of the positions a match
+// names ("as": "$note"), with its `lines`.
 //
 // With expected notes (see useExpectedDiminutions) only their chorales are compared, note by
 // note: each note says whether it is expected and whether uncertain, and the expected notes
-// neither query finds are `missing`. Of a figure only the note at `judgedPosition` is compared.
+// neither query finds are `missing`. A figure is compared by its note at `judgedPosition`, its `line`.
 export function useQueryComparison(baseQuery, draftQuery, expectedChorales, judgedPosition) {
     const pending = ref(false);
     const preferredUnit = ref('note');
@@ -51,25 +51,22 @@ export function useQueryComparison(baseQuery, draftQuery, expectedChorales, judg
     });
 
     const noteKey = ({ voice, line }) => `${voice}:${line}`;
+    const judgedPositionOfExpectation = computed(() => (hasExpectation.value ? toValue(judgedPosition) : undefined));
 
-    function comparedLines(positionLines = {}) {
-        const position = toValue(judgedPosition);
-        if (!position) return Object.values(positionLines);
-        return position in positionLines ? [positionLines[position]] : [];
-    }
-
-    // Each unit a chorale's results hold, under a key that tells it from the others.
-    function collectUnits(choraleResults) {
-        const units = new Map();
-        for (const { voice, startLine, endLine, positionLines } of choraleResults ?? []) {
-            if (unit.value === 'match') {
-                units.set(`${voice}:${startLine}-${endLine}`, { voice, startLine, endLine });
-                continue;
-            }
-            for (const line of comparedLines(positionLines)) units.set(noteKey({ voice, line }), { voice, line });
+    // The units of a match, each under a key that tells it from the others. None where the match
+    // does not name what is compared.
+    function unitsOf({ voice, startLine, endLine, positionLines = {} }) {
+        if (unit.value === 'match') return [[`${voice}:${startLine}-${endLine}`, { voice, startLine, endLine }]];
+        const lines = Object.values(positionLines).sort((x, y) => x - y);
+        if (judgedPositionOfExpectation.value) {
+            const line = positionLines[judgedPositionOfExpectation.value];
+            return line === undefined ? [] : [[noteKey({ voice, line }), { voice, line, lines }]];
         }
-        return units;
+        if (hasExpectation.value) return lines.map((line) => [noteKey({ voice, line }), { voice, line, lines: [line] }]);
+        return lines.length ? [[`${voice}:${lines.join(',')}`, { voice, lines }]] : [];
     }
+
+    const collectUnits = (choraleResults) => new Map((choraleResults ?? []).flatMap(unitsOf));
 
     // The units the base and the draft find in each chorale compared, and those expected there.
     function foundUnits() {

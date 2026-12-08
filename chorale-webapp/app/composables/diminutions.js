@@ -42,8 +42,8 @@ if (import.meta.hot) {
 
 const VOICES = ['bass', 'tenor', 'alto', 'soprano'];
 
-// The notes annotated for a diminution, by chorale, each as its voice, line and whether it is uncertain, which
-// it is only where every annotation of it is. Empty until loaded.
+// The notes annotated for a diminution, by chorale, each as its voice, line, the lines of its figure and whether
+// it is uncertain, which it is only where every annotation of it is. Empty until loaded.
 export function useExpectedDiminutions(diminutionId) {
     const chorales = shallowRef(new Map());
 
@@ -51,15 +51,17 @@ export function useExpectedDiminutions(diminutionId) {
         const { positions } = await $fetch(`/positions/bach-370-chorales/${choraleId}.json`);
         // The first line of a position, as the tests of chorale-search read it.
         const lines = Object.fromEntries(Object.entries(positions).reverse().map(([line, position]) => [position, Number(line)]));
+        const lineOf = (position) => lines[position];
         const notes = annotationsOfDiminution.flatMap((annotation) => {
             if (Array.isArray(annotation)) return [{ position: annotation[0], voiceName: annotation[1], uncertain: annotation[2] === '?' }];
             const { voice, uncertain = false, ...positionsByRole } = annotation;
-            const judged = judgedPosition ? [positionsByRole[judgedPosition.slice(1)]] : Object.values(positionsByRole);
-            return judged.map((position) => ({ position, voiceName: voice, uncertain }));
+            if (!judgedPosition) return Object.values(positionsByRole).map((position) => ({ position, voiceName: voice, uncertain }));
+            const figureLines = Object.values(positionsByRole).map(lineOf).sort((x, y) => x - y);
+            return [{ position: positionsByRole[judgedPosition.slice(1)], voiceName: voice, uncertain, lines: figureLines }];
         });
         const byKey = new Map();
-        for (const { position, voiceName, uncertain } of notes) {
-            const note = { voice: VOICES.indexOf(voiceName) + 1, line: lines[position], uncertain };
+        for (const { position, voiceName, uncertain, lines: figureLines = [lineOf(position)] } of notes) {
+            const note = { voice: VOICES.indexOf(voiceName) + 1, line: lineOf(position), lines: figureLines, uncertain };
             const key = `${note.voice}:${note.line}`;
             byKey.set(key, { ...note, uncertain: uncertain && (byKey.get(key)?.uncertain ?? true) });
         }
