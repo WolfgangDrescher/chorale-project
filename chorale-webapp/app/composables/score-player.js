@@ -103,6 +103,8 @@ const gainOf = (volume) => (volume / 100) ** 2;
 
 function useAudio() {
     if (!audioContext) {
+        // Otherwise the silent switch of an iPhone mutes the player.
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
         audioContext = new AudioContext();
         const master = audioContext.createGain();
         master.connect(audioContext.destination);
