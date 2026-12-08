@@ -19,7 +19,7 @@ const judgedPosition = computed(() => DIMINUTIONS.find(({ id }) => id === expect
 const isAnnotated = (diminutionId) => Object.values(DIMINUTION_ANNOTATIONS).some((diminutions) => diminutions[diminutionId]);
 
 const {
-    base, draft, pending, compare, compared, preferredUnit, notesAvailable, unit, hasExpectation, chorales, totals, accuracies,
+    base, draft, pending, compare, compared, preferredUnit, notesAvailable, unit, hasExpectation, chorales, totals, accuracies, uncompared,
 } = useQueryComparison(baseQuery, draftQuery, expectedChorales, judgedPosition);
 
 // Each editor hands its query to the other one: the base to start a draft from, the draft to
@@ -121,6 +121,15 @@ function fillColor(change) {
     if (!findsInView(change)) return 'transparent';
     return view.value === 'comparison' ? CHANGE_COLORS[change] : highlightColorsByName.yellow;
 }
+
+const uncomparedTitle = computed(() => {
+    const sides = [['queryComparisonUncomparedBase', uncompared.value.base], ['queryComparisonUncomparedDraft', uncompared.value.draft]];
+    return t('queryComparisonUncompared', { sides: sides.filter(([, count]) => count).map(([key, count]) => t(key, { count })).join(', ') });
+});
+// Without a judged position any name will do.
+const uncomparedReason = computed(() => (hasExpectation.value
+    ? t('queryComparisonUncomparedExpectation', { position: judgedPosition.value ?? '$note' })
+    : t('queryComparisonUncomparedUnnamed')));
 
 // An expectation decides what is compared: its chorales, note by note.
 const unitItems = computed(() => [
@@ -358,6 +367,7 @@ function highlightGroups(chorale) {
                     </UPopover>
                 </div>
             </div>
+            <UAlert v-if="uncompared.base || uncompared.draft" class="my-4" color="warning" variant="subtle" icon="lucide:triangle-alert" :title="uncomparedTitle" :description="uncomparedReason" />
             <div class="flex flex-wrap items-center justify-between gap-4 my-4">
                 <div class="flex flex-wrap items-center gap-3">
                     <UTooltip :text="$t('queryComparisonUnitFixed')" :disabled="!hasExpectation">

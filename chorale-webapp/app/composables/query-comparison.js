@@ -104,6 +104,13 @@ export function useQueryComparison(baseQuery, draftQuery, expectedChorales, judg
             });
     });
 
+    // The matches in the chorales compared that are not, for they name no position to compare them by.
+    function uncomparedCount(results) {
+        if (!compared.value) return 0;
+        return chorales.value.reduce((sum, { choraleId }) => sum + (results[choraleId] ?? []).filter((match) => !unitsOf(match).length).length, 0);
+    }
+    const uncompared = computed(() => ({ base: uncomparedCount(base.results.value), draft: uncomparedCount(draft.results.value) }));
+
     const total = (change) => chorales.value.reduce((sum, chorale) => sum + chorale[change].length, 0);
     const totals = computed(() => ({ unchanged: total('unchanged'), lost: total('lost'), added: total('added') }));
 
@@ -121,5 +128,5 @@ export function useQueryComparison(baseQuery, draftQuery, expectedChorales, judg
         draft: accuracy(['unchanged', 'added'], ['lost', 'missing']),
     } : null));
 
-    return { base, draft, pending, compare, compared, preferredUnit, notesAvailable, unit, hasExpectation, chorales, totals, accuracies };
+    return { base, draft, pending, compare, compared, preferredUnit, notesAvailable, unit, hasExpectation, chorales, totals, accuracies, uncompared };
 }

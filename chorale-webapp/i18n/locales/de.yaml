@@ -92,6 +92,11 @@ queryComparisonSurplus: zu viel gefunden
 queryComparisonMissing: erwartet, aber fehlt
 queryComparisonExpectedNotes: "Erwartet sind {notes} annotierte Noten in {n} Choral. Falsche Noten tragen in der Partitur {wrong}. | Erwartet sind {notes} annotierte Noten in {n} Chorälen. Falsche Noten tragen in der Partitur {wrong}."
 queryComparisonNoChanges: Keine Unterschiede.
+queryComparisonUncompared: "Nicht verglichen: {sides}"
+queryComparisonUncomparedBase: "{count} Treffer der Basis"
+queryComparisonUncomparedDraft: "{count} Treffer des Entwurfs"
+queryComparisonUncomparedExpectation: 'Mit einer Erwartung werden nur Noten an benannten Positionen verglichen. Die nicht verglichenen Treffer stammen von einem Pattern, das die Position nicht benennt. Ergänze dort "as": "{position}" an der Note, die annotiert ist.'
+queryComparisonUncomparedUnnamed: 'Verglichen werden die Noten an benannten Positionen. Die nicht verglichenen Treffer stammen von einem Pattern, das keine Position benennt. Ergänze dort "as" oder vergleiche ganze Treffer.'
 formatQueryInvalid: Der Query ist kein gültiges JSON.
 shareQuery: Teilen
 shareQueryCopied: Link kopiert
