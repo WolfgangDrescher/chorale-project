@@ -9,10 +9,11 @@
         ],
         "suspension": [
             {"voice": "bass", "preparation": "1/1", "suspension": "1/2", "resolution": "1/2+1/2"},
-            {"voice": "tenor", "preparation": "4/4", "suspension": "5/1", "resolution": "5/2", "uncertain": true},
+            {"voice": "tenor", "preparation": "4/4", "suspension": "5/1", "resolution": "5/2"},
             {"voice": "alto", "preparation": "6/1", "suspension": "6/2", "resolution": "6/2+1/2"},
             {"voice": "tenor", "preparation": "6/4+1/2", "suspension": "7/1", "resolution": "7/1+1/2"},
-            {"voice": "alto", "preparation": "7/1+1/2", "suspension": "7/2", "resolution": "7/2+1/2"},
+            {"voice": "tenor", "preparation": "7/1+1/2", "suspension": "7/2", "resolution": "7/2+1/2"},
+            {"voice": "alto", "preparation": "7/1+1/2", "suspension": "7/2", "resolution": "7/2+1/2", "uncertain": true},
             {"voice": "bass", "preparation": "7/2+1/2", "suspension": "7/3", "resolution": "7/3+1/2"},
             {"voice": "alto", "preparation": "8/1", "suspension": "8/2", "resolution": "8/2+1/2"}
         ],
@@ -73,6 +74,8 @@
             {"voice": "alto", "preparation": "3/1", "suspension": "3/2", "resolution": "3/2+1/2"},
             {"voice": "alto", "preparation": "5/4", "suspension": "6/1", "resolution": "6/2"},
             {"voice": "tenor", "preparation": "7/4", "suspension": "8/1", "resolution": "8/2"},
+            {"voice": "tenor", "preparation": "9/4", "suspension": "10/1", "resolution": "10/2"},
+            {"voice": "alto", "preparation": "9/4", "suspension": "10/1", "resolution": "10/2", "uncertain": true},
             {"voice": "alto", "preparation": "11/4", "suspension": "12/1", "resolution": "12/2"}
         ],
         "neighborNote": [],
