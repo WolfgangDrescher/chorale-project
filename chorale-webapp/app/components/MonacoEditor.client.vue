@@ -103,6 +103,9 @@ onMounted(() => {
         if (props.maxHeight) {
             const fitHeightToContent = () => {
                 height.value = Math.min(Math.max(editor.getContentHeight(), props.minHeight), props.maxHeight);
+                // Laid out at once, or the new line scrolls the content until the layout follows.
+                monacoEl.value.style.height = `${height.value}px`;
+                editor.layout({ width: monacoEl.value.clientWidth, height: height.value });
             };
             editor.onDidContentSizeChange(fitHeightToContent);
             fitHeightToContent();
