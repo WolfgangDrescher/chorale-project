@@ -203,6 +203,60 @@ TEST_CASE(matcher_reads_the_degree_of_a_held_note_of_another_voice_in_the_key_of
     CHECK_EQ(count("5"), std::size_t{2});
 }
 
+TEST_CASE(matcher_fermata_of_a_held_note_is_the_fermata_of_the_whole_note) {
+    std::istringstream contents(
+        "**kern\t**kern\t**kern\t**kern\n"
+        "*clefF4\t*clefGv2\t*clefG2\t*clefG2\n"
+        "*M4/4\t*M4/4\t*M4/4\t*M4/4\n"
+        "=1\t=1\t=1\t=1\n"
+        "4C\t2G\t[2e\t4cc\n"
+        "4D\t.\t.\t4dd\n"
+        "4E\t2G;\t2e;]\t4cc\n"
+        "4F\t.\t.\t4b\n"
+        "==\t==\t==\t==\n*-\t*-\t*-\t*-\n");
+    HumdrumChorale chorale(contents, "held-fermata-test");
+    const auto count = [&](const char* feature, std::size_t voice, const char* key, const char* fermata) {
+        return AttributeMatcher(feature, {PatternPosition{.keys = {{key, {fermata}}}}}).findAll(chorale, voice).size();
+    };
+    // The alto ties its note into a fermata: all four lines of the bass hear a note with one.
+    CHECK_EQ(count("hint-13", 3, "fermata", "true"), std::size_t{4});
+    CHECK_EQ(count("kern", 1, "@3:fermata", "true"), std::size_t{4});
+    CHECK_EQ(count("kern", 3, "fermata", "true"), std::size_t{1});
+    // The tenor has a note without and a note with a fermata, each held over a line.
+    CHECK_EQ(count("hint-12", 2, "fermata", "false"), std::size_t{2});
+    CHECK_EQ(count("hint-12", 2, "fermata", "true"), std::size_t{2});
+}
+
+TEST_CASE(matcher_fermata_of_a_tied_note_is_on_any_of_its_parts) {
+    struct Case {
+        std::vector<std::string> alto;
+        std::size_t withFermata;
+        std::size_t withoutFermata;
+    };
+    const std::vector<Case> cases = {
+        {{"[4g", "4g];"}, 2, 0},
+        {{"[4g", "4g;]"}, 2, 0},
+        {{"[4g;", "4g]"}, 2, 0},
+        {{"[4g", "4g_", "4g];", "4a"}, 3, 1},
+        {{"[4g", "4g]", "4a;"}, 1, 2},
+        {{"4f", "4g;"}, 1, 1},
+        {{"[4g", "=2", "4g];", "4a"}, 2, 1},
+    };
+    for (const Case& c : cases) {
+        std::string score = "**kern\t**kern\t**kern\t**kern\n*M4/4\t*M4/4\t*M4/4\t*M4/4\n=1\t=1\t=1\t=1\n";
+        for (const std::string& token : c.alto) {
+            score += token[0] == '=' ? "=2\t=2\t=2\t=2\n" : "4C\t4G\t" + token + "\t4cc\n";
+        }
+        std::istringstream contents(score + "==\t==\t==\t==\n*-\t*-\t*-\t*-\n");
+        HumdrumChorale chorale(contents, "tied-fermata-test");
+        const auto count = [&](const char* fermata) {
+            return AttributeMatcher("kern", {PatternPosition{.keys = {{"@3:fermata", {fermata}}}}}).findAll(chorale, 1).size();
+        };
+        CHECK_EQ(count("true"), c.withFermata);
+        CHECK_EQ(count("false"), c.withoutFermata);
+    }
+}
+
 TEST_CASE(matcher_kern_value_without_natural_sign_matches_a_token_with_one) {
     std::istringstream contents(
         "**kern\t**kern\t**kern\t**kern\n"

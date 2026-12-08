@@ -810,6 +810,16 @@ hum::HTp attackOf(hum::HTp note) {
     return note;
 }
 
+// Whether the note has a fermata on any of its tied parts.
+bool tiedNoteHasFermata(hum::HTp note) {
+    hum::HTp part = attackOf(note);
+    do {
+        if (part->hasFermata()) return true;
+        part = part->getNextNonNullDataToken();
+    } while (part && part->isSecondaryTiedNote());
+    return false;
+}
+
 // What `voice` does on the line `lineToken` sits on: begins a note, holds one, or rests.
 enum class NoteState { Attack, Sustain, Rest };
 
@@ -850,7 +860,7 @@ std::optional<bool> otherVoiceKeyMatches(const HumdrumChorale& chorale, std::siz
         hum::HTp note = attackOf(tokenBesideOnLine(lineToken, chorale.spine(kKernKey, voice), true));
         if (!note) return std::nullopt;
         if (positionKey.is(PatternKeyId::Kern)) matched = isWildcard(allowed) || kernInList(allowed, note, kernIgnoreOctave, note->getTiedDuration());
-        else if (positionKey.is(PatternKeyId::Fermata)) matched = inList(allowed, note->hasFermata() ? "true" : "false");
+        else if (positionKey.is(PatternKeyId::Fermata)) matched = inList(allowed, tiedNoteHasFermata(note) ? "true" : "false");
         else matched = isWildcard(allowed) || durationInList(allowed, note->getTiedDuration());
     }
     return positionKey.negated ? !matched : matched;
@@ -1190,10 +1200,10 @@ std::optional<AttributeMatcher::KeyValue> AttributeMatcher::valueOfKey(const Hum
     if (id == PatternKeyId::Duration) return KeyValue{hum::Convert::durationToRecip(onset.duration)};
     if (id == PatternKeyId::Fermata && onset.keyRegion) return KeyValue{onset.keyRegion->containsPhraseEnd ? "true" : "false"};
     if (id == PatternKeyId::Fermata) {
-        // On the last note of a word or a syllable.
-        hum::HTp note = lookupToken(chorale, voice, onset.lastToken->getLineNumber(), kKernKey);
-        if (!note) return std::nullopt;
-        return KeyValue{note->hasFermata() ? "true" : "false", note};
+        // On the last note of a word or a syllable, and of a held note on the note as a whole.
+        hum::HTp note = chorale.soundingTokenAtLine(kKernKey, voice, onset.lastToken->getLineNumber());
+        if (!note || !note->isData()) return std::nullopt;
+        return KeyValue{tiedNoteHasFermata(note) ? "true" : "false", note};
     }
     if (id == PatternKeyId::Mode || id == PatternKeyId::Key || id == PatternKeyId::KeyDeg) {
         std::optional<std::string> value = keyContextValue(chorale, lineNumber, id);

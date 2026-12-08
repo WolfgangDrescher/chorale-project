@@ -15,7 +15,7 @@ stat:
         - query: bass-changes-note
           matches: "0"
         - query: fermatas
-          matches: "2264"
+          matches: "2277"
         - query: fermatas-on-weak-beat
           matches: "119"
         - query: bass-repeats-note
@@ -170,7 +170,7 @@ queries:
 ---
 
 Die meisten Fermaten stehen auf einer schweren oder halbschweren Zählzeit. Im
-Cantus firmus fallen 119 von 2264 auf eine leichte, und in 58 davon wiederholt
+Cantus firmus fallen 119 von 2277 auf eine leichte, und in 58 davon wiederholt
 er nur den Ton der Zählzeit davor. Die Kadenz ist mit der betonten Silbe schon
 erreicht, die unbetonte Schlusssilbe bekommt denselben Ton noch einmal.
 
