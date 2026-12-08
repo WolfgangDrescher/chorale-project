@@ -22,6 +22,9 @@ struct PositionKey : PatternKeyLookup {
     // Another voice under its voice reference ("@1"), checked for all its keys at once.
     std::string otherVoice;
     std::vector<PositionKey> otherVoiceKeys;
+    // "mint-$start": the position it measures from, and the note sounding there once that position is matched.
+    std::optional<std::size_t> mintOrigin;
+    hum::HTp mintOriginNote = nullptr;
 
     // A key of another voice ("@1") holds while the note sounds, as the harmony does.
     bool checksEveryOnset() const { return !otherVoice.empty() || PatternKeyLookup::checksEveryOnset(); }

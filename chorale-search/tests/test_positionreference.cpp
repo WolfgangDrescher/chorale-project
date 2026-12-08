@@ -162,3 +162,48 @@ TEST_CASE(position_reference_in_a_sub_pattern_reads_the_positions_before_it) {
     repeated.subPattern = {PatternPosition{.keys = {{"as", {"$inner"}}, {"kern", {"*"}}}}};
     CHECK_THROWS(resolvePositionReferences({repeated}));
 }
+
+TEST_CASE(mint_from_key_names_the_position_it_measures_from) {
+    const PatternPosition start{.keys = {{"as", {"$start"}}, {"kern", {"*"}}}};
+    const PatternPosition any{.keys = {{"kern", {"*"}}}};
+    const auto resolved = resolvePositionReferences({start, any, PatternPosition{.keys = {
+        {"mint-#2", {"-2"}}, {"!mint-$start", {"P1"}}, {"mint-$start.number", {"3"}},
+    }}});
+    CHECK_EQ(resolved[2].keys.at("mint-#2"), (std::vector<PatternValue>{"-2"}));
+    CHECK_EQ(resolved[2].keys.at("!mint-#1"), (std::vector<PatternValue>{"P1"}));
+    CHECK_EQ(resolved[2].keys.at("mint-#1.number"), (std::vector<PatternValue>{"3"}));
+    CHECK_EQ(resolved[2].keys.count("!mint-$start"), std::size_t{0});
+    CHECK(resolvePositionReferences(resolved) == resolved);
+
+    PatternPosition repeated;
+    repeated.repeat = choralesearch::PatternRepeat{.min = 1};
+    repeated.subPattern = {PatternPosition{.keys = {{"mint-$start", {"2"}}}}};
+    CHECK_EQ(resolvePositionReferences({start, repeated})[1].subPattern[0].keys.count("mint-#1"), std::size_t{1});
+}
+
+TEST_CASE(mint_from_key_rejects_a_position_it_cannot_measure_from) {
+    const PatternPosition any{.keys = {{"kern", {"*"}}}};
+    const auto rejects = [&](std::vector<PatternPosition> pattern, const std::string& reason) {
+        try {
+            resolvePositionReferences(pattern);
+            CHECK(false);
+        } catch (const std::invalid_argument& e) {
+            CHECK_EQ(std::string(e.what()).find(reason) != std::string::npos ? reason : std::string(e.what()), reason);
+        }
+    };
+    rejects({any, PatternPosition{.keys = {{"mint-#2", {"2"}}}}}, "its own or a later position");
+    rejects({PatternPosition{.keys = {{"mint-#2", {"2"}}}}, any}, "its own or a later position");
+    rejects({any, PatternPosition{.keys = {{"mint-#3", {"2"}}}}}, "the pattern has only 2 positions");
+    rejects({any, PatternPosition{.keys = {{"mint-#0", {"2"}}}}}, "positions are counted from 1");
+    rejects({any, PatternPosition{.keys = {{"mint-$start", {"2"}}}}}, "names no position");
+    rejects({any, PatternPosition{.keys = {{"mint-$1", {"2"}}}}}, "names no position");
+    rejects({any, PatternPosition{.keys = {{"mint-#", {"2"}}}}}, "a position is '#' and its number");
+    rejects({any, PatternPosition{.keys = {{"mint-#x", {"2"}}}}}, "a position is '#' and its number");
+    const PatternPosition start{.keys = {{"as", {"$start"}}, {"kern", {"*"}}}};
+    rejects({start, PatternPosition{.keys = {{"mint-$start", {"2"}}, {"mint-#1", {"3"}}}}}, "both measure from position 1");
+    PatternPosition run = any;
+    run.repeat = choralesearch::PatternRepeat{.min = 1};
+    rejects({run, PatternPosition{.keys = {{"mint-#1", {"2"}}}}}, "names a position that repeats");
+    // Its value states the interval: the position is in the key.
+    rejects({any, any, PatternPosition{.keys = {{"mint-#1", {"#2"}}}}}, "cannot be held against a position");
+}

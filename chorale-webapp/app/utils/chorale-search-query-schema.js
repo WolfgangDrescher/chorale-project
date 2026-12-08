@@ -149,9 +149,9 @@ const regolaChordPatternSchema = {
     description: 'Whether every note the voices above the bass sound at this position, a held one included, is a chord tone of the chord the rule of the octave gives the bass there. Read on the line of the onset, whatever voice and feature the query searches. Neither true nor false holds on a line no chord of regolaTags fits, where the bass rests, or at a rest of the voice searched.',
 };
 
-// The keys a position can check, negated or not, and the parts of their values: "mint", "!mint.direction", "hint-14.number".
+// The keys a position can check, negated or not, and the parts of their values: "mint", "!mint.direction", "hint-14.number", "mint-$start".
 const positionKeyPattern =
-    '^!?(kern(?:\\.pitch)?|deg|mint(?:\\.(?:direction|number|interval))?|fb(?:\\.numbers)?|metweight|duration|fermata|phrase|attack|sustain|regolaChordTone|regolaChord|mode|key|keyDeg|keyChange|word|syl|sylpos|melisma|hint-(?:[1-4*][1-4*]|[1-4]|@pair)(?:\\.number)?)$';
+    '^!?(kern(?:\\.pitch)?|deg|mint(?:-(?:#[1-9][0-9]*|\\$[A-Za-z]\\w*))?(?:\\.(?:direction|number|interval))?|fb(?:\\.numbers)?|metweight|duration|fermata|phrase|attack|sustain|regolaChordTone|regolaChord|mode|key|keyDeg|keyChange|word|syl|sylpos|melisma|hint-(?:[1-4*][1-4*]|[1-4]|@pair)(?:\\.number)?)$';
 
 // The direction of a melodic interval; a unison has none.
 const directionValueSchema = {
@@ -223,7 +223,7 @@ const positionFeaturesSchema = {
     },
     propertyNames: {
         pattern: `${positionKeyPattern}|${voiceReferenceKeyPattern}`,
-        description: 'A feature to check at this position, optionally prefixed with "!" to negate the whole position, and optionally a part of its value after a dot: kern.pitch, fb.numbers, mint.direction, mint.number, mint.interval, hint-<pair>.number. hint-<pair> (e.g. hint-14) names a fixed pair, optionally with "*" for either digit (e.g. hint-*4); hint-@pair is the pair a query over voice pairs is searching; hint-<voice> (e.g. hint-2) is relative to whichever voice is currently being walked. word, syl, sylpos and melisma read the lyrics the soprano sings at the note.',
+        description: 'A feature to check at this position, optionally prefixed with "!" to negate the whole position, and optionally a part of its value after a dot: kern.pitch, fb.numbers, mint.direction, mint.number, mint.interval, hint-<pair>.number. hint-<pair> (e.g. hint-14) names a fixed pair, optionally with "*" for either digit (e.g. hint-*4); hint-@pair is the pair a query over voice pairs is searching; hint-<voice> (e.g. hint-2) is relative to whichever voice is currently being walked. mint-<position> (e.g. mint-#1, mint-$start) is the melodic interval from the note of an earlier position of the pattern to the note struck here, with the values and the parts of mint. word, syl, sylpos and melisma read the lyrics the soprano sings at the note.',
     },
 };
 

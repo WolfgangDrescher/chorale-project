@@ -30,11 +30,12 @@ inline const std::string kSustainKey = "sustain";
 inline const std::string kRegolaChordToneKey = "regolaChordTone";
 inline const std::string kRegolaChordKey = "regolaChord";
 
-// HintPair is "hint-14", HintVoice "hint-2", HintPairWildcard "hint-*4", HintPairCurrent "hint-@pair".
+// HintPair is "hint-14", HintVoice "hint-2", HintPairWildcard "hint-*4", HintPairCurrent "hint-@pair",
+// MintPosition "mint-#1" and "mint-$start".
 enum class PatternKeyId {
     Kern, Deg, Mint, Fb, Metweight, Word, Syl, HintPair,
     Duration, Fermata, Phrase, Mode, Key, KeyDeg, Sylpos, Melisma,
-    HintVoice, HintPairWildcard, HintPairCurrent, Attack, Sustain, RegolaChordTone, RegolaChord, KeyChange,
+    HintVoice, HintPairWildcard, HintPairCurrent, Attack, Sustain, RegolaChordTone, RegolaChord, KeyChange, MintPosition,
 };
 
 // Whether a value of the query is valid: "+M2" for mint, "4." for duration.
@@ -88,6 +89,20 @@ struct PatternKeyLookup {
     // The part's values, or the key's own.
     const ValueSpec& valueSpec() const { return patternKeyPart ? patternKeyPart->valueSpec : patternKey->valueSpec; }
 };
+
+// "mint-#1", "mint-$start": the melodic interval from the note of that position to the note here.
+inline const std::string kMintPositionPrefix = "mint-";
+inline bool isMintPositionKey(const std::string& key) {
+    return key.rfind(kMintPositionPrefix + "#", 0) == 0 || key.rfind(kMintPositionPrefix + "$", 0) == 0;
+}
+// "$start" of "mint-$start".
+inline std::string positionOfMintKey(const std::string& baseKey) {
+    return baseKey.substr(kMintPositionPrefix.size());
+}
+// 0 of "mint-#1", the form resolvePositionReferences() gives every such key.
+inline std::size_t originOfMintKey(const std::string& baseKey) {
+    return std::stoul(positionOfMintKey(baseKey).substr(1)) - 1;
+}
 
 // Another voice at a position, under its voice reference: "@1": {"deg": "5"}. Inside a pattern each of
 // its keys is kept on its own, as "@1:deg".

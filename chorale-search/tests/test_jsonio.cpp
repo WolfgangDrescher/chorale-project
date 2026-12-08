@@ -1068,6 +1068,25 @@ TEST_CASE(query_from_json_accepts_comparisons_for_hint_keys) {
     }
 }
 
+TEST_CASE(query_from_json_reads_a_mint_key_measured_from_a_position) {
+    auto parse = [](const char* positions) {
+        return queryFromJson(json::parse(std::string(R"({"feature":"kern","pattern":[)") + positions + "]}"));
+    };
+    const Query q = parse(R"({"as":"$start"},{"kern":"*"},{"mint-$start":"-2","!mint-#2.number":["1","2"],"mint-#2":{"operator":"gt","value":"3"}})");
+    CHECK_EQ(q.pattern[2].keys.at("mint-#1"), (std::vector<PatternValue>{"-2"}));
+    CHECK_EQ(q.pattern[2].keys.count("!mint-#2.number"), std::size_t{1});
+
+    CHECK_THROWS(parse(R"({"kern":"*"},{"mint-#1":"x"})"));                                  // no interval
+    CHECK_THROWS(parse(R"({"kern":"*"},{"mint-#1.pitch":"g"})"));                            // no such part
+    CHECK_THROWS(parse(R"({"kern":"*"},{"mint-#1.direction":{"operator":"gt","value":"+"}})")); // no size
+    CHECK_THROWS(parse(R"({"kern":"*"},{"mint-#2":"2"})"));                                  // its own position
+    CHECK_THROWS(parse(R"({"kern":"*"},{"mint-$start":"2"})"));                              // no such name
+    CHECK_THROWS(parse(R"({"kern":"*"},{"mint-1":"2"})"));                                   // no position
+    CHECK_THROWS(parse(R"({"as":"$start"},{"mint-$start":"2","mint-#1":"3"})"));             // one key twice
+    CHECK_THROWS(parse(R"({"kern":"*"},{"@1":{"mint-#1":"2"}})"));                           // not of another voice
+    CHECK_THROWS(queryFromJson(json::parse(R"({"feature":"mint-#1","pattern":[{"kern":"*"}]})"))); // drives no query
+}
+
 TEST_CASE(query_from_json_rejects_a_malformed_comparison) {
     auto parse = [](const char* position) {
         return [position] {

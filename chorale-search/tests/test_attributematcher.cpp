@@ -4186,3 +4186,93 @@ TEST_CASE(repeat_refuses_durations_it_cannot_last) {
     gap.repeat = PatternRepeat{.minDuration = "2", .maxQuarterNotes = 1};
     CHECK_THROWS(AttributeMatcher("kern", {c, gap, c}));
 }
+
+TEST_CASE(matcher_mint_from_the_position_before_is_the_interval_into_the_note) {
+    HumdrumChorale chorale(FIXTURE_CHORALE("chor029"));
+    const PatternPosition note{.keys = {{"attack", {"true"}}}};
+    for (std::size_t voice = 1; voice <= 4; ++voice) {
+        for (const char* interval : {"-2", "+M2", "P1", "4"}) {
+            const auto count = [&](const char* key) {
+                return AttributeMatcher("kern", {note, PatternPosition{.keys = {{key, {interval}}}}}).findAll(chorale, voice).size();
+            };
+            CHECK_EQ(count("mint-#1"), count("mint"));
+        }
+    }
+}
+
+TEST_CASE(matcher_mint_from_an_earlier_position_measures_across_the_notes_between) {
+    HumdrumChorale chorale(FIXTURE_CHORALE("chor029"));
+    const PatternPosition any{.keys = {{"kern", {"*"}}}};
+    const auto count = [&](AttributeMap third) {
+        return AttributeMatcher("kern", {any, any, PatternPosition{.keys = std::move(third)}}).findAll(chorale, 4).size();
+    };
+    const std::size_t back = count({{"mint-#1", {"P1"}}});
+    REQUIRE(back > 0);
+    CHECK_EQ(back, count({{"kern.pitch", {"#1"}}}));
+    CHECK_EQ(back + count({{"!mint-#1", {"P1"}}}), count({{"kern", {"*"}}}));
+
+    // The parts and a comparison, as mint has them.
+    CHECK_EQ(count({{"mint-#1.direction", {"none"}}}), back);
+    CHECK_EQ(count({{"mint-#1.direction", {"+"}}}) + count({{"mint-#1.direction", {"-"}}}) + back, count({{"mint-#1", {"*"}}}));
+    CHECK_EQ(count({{"mint-#1.number", {"3"}}}), count({{"mint-#1", {"+3", "-3"}}}));
+    CHECK_EQ(count({{"mint-#1.interval", {"M3"}}}), count({{"mint-#1", {"+M3", "-M3"}}}));
+    CHECK_EQ(count({{"mint-#1", {{ComparisonOperator::GreaterThan, "2"}}}}) + count({{"mint-#1.number", {"1", "2"}}}),
+             count({{"mint-#1", {"*"}}}));
+    CHECK(count({{"mint-#1", {{ComparisonOperator::GreaterThan, "2"}}}}) > 0);
+
+    // By name.
+    const PatternPosition start{.keys = {{"as", {"$start"}}, {"kern", {"*"}}}};
+    CHECK_EQ(AttributeMatcher("kern", {start, any, PatternPosition{.keys = {{"mint-$start", {"P1"}}}}}).findAll(chorale, 4).size(), back);
+}
+
+TEST_CASE(matcher_mint_from_or_to_a_rest_is_no_interval) {
+    HumdrumChorale chorale(FIXTURE_CHORALE("chor006"));
+    const auto count = [&](AttributeMap first, AttributeMap second) {
+        return AttributeMatcher("kern", {PatternPosition{.keys = std::move(first)}, PatternPosition{.keys = std::move(second)}})
+            .findAll(chorale, 1).size();
+    };
+    // The bass has a rest: only the negated key holds from it and at it.
+    const std::size_t fromRest = count({{"kern", {"r"}}}, {{"kern", {"*"}}});
+    const std::size_t toRest = count({{"kern", {"*"}}}, {{"kern", {"r"}}});
+    REQUIRE(fromRest > 0);
+    REQUIRE(toRest > 0);
+    CHECK_EQ(count({{"kern", {"r"}}}, {{"mint-#1", {"*"}}}), std::size_t{0});
+    CHECK_EQ(count({{"kern", {"r"}}}, {{"!mint-#1", {"*"}}}), fromRest);
+    CHECK_EQ(count({{"kern", {"*"}}}, {{"kern", {"r"}}, {"mint-#1", {"*"}}}), std::size_t{0});
+    CHECK_EQ(count({{"kern", {"*"}}}, {{"kern", {"r"}}, {"!mint-#1", {"*"}}}), toRest);
+}
+
+TEST_CASE(matcher_mint_from_a_held_position_measures_from_the_note_sounding_there) {
+    HumdrumChorale chorale(FIXTURE_CHORALE("chor029"));
+    PatternPosition held{.keys = {{"sustain", {"true"}}}};
+    held.repeat = choralesearch::PatternRepeat{.min = 0};
+    // The soprano strikes a note, holds it while the bass moves, and strikes the next.
+    const auto count = [&](const char* key, const char* interval) {
+        return AttributeMatcher("hint-14", {PatternPosition{.keys = {{"as", {"$struck"}}, {"attack", {"true"}}}},
+                                            PatternPosition{.keys = {{"as", {"$held"}}, {"sustain", {"true"}}}}, held,
+                                            PatternPosition{.keys = {{"attack", {"true"}}, {key, {interval}}}}})
+            .findAll(chorale, 4).size();
+    };
+    REQUIRE(count("mint-$struck", "2") > 0);
+    for (const char* interval : {"2", "P1", "-3"}) CHECK_EQ(count("mint-$held", interval), count("mint-$struck", interval));
+
+    // Where the soprano holds its note it strikes none: no interval leads there.
+    const auto heldCount = [&](AttributeMap keys) {
+        keys["sustain"] = {"true"};
+        return AttributeMatcher("hint-14", {PatternPosition{.keys = {{"attack", {"true"}}}}, PatternPosition{.keys = std::move(keys)}})
+            .findAll(chorale, 4).size();
+    };
+    REQUIRE(heldCount({}) > 0);
+    CHECK_EQ(heldCount({{"mint-#1", {"*"}}}), std::size_t{0});
+    CHECK_EQ(heldCount({{"!mint-#1", {"P1"}}}), heldCount({}));
+}
+
+TEST_CASE(matcher_mint_from_takes_the_complement_of_an_interval_that_allows_it) {
+    HumdrumChorale chorale(FIXTURE_CHORALE("chor029"));
+    const PatternPosition any{.keys = {{"kern", {"*"}}}};
+    const auto count = [&](std::vector<PatternValue> intervals, MatcherOptions options = {}) {
+        return AttributeMatcher("kern", {any, any, PatternPosition{.keys = {{"mint-#1", std::move(intervals)}}}}, options).findAll(chorale, 1).size();
+    };
+    CHECK_EQ(count({"-5"}, MatcherOptions{.mintAllowIntervalComplementation = {"5"}}), count({"-5", "+4"}));
+    CHECK(count({"-5", "+4"}) > count({"-5"}));
+}

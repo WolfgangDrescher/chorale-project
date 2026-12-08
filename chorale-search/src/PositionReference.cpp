@@ -47,10 +47,48 @@ struct ReferenceScope {
     std::string path; // into the subPattern of the own position, empty at the position itself
 };
 
-PositionReference resolve(const PatternValue& value, const std::string& rawKey, const ReferenceScope& scope) {
+// The position `target` names, "#1" or "$start".
+std::size_t positionNamed(const std::string& target, const std::string& errorSubject, const ReferenceScope& scope) {
     const std::vector<std::optional<std::string>>& positionNames = scope.positionNames;
+    if (target[0] == '#') {
+        const std::string digits = target.substr(1);
+        if (digits.empty() || digits.size() > 6 || digits.find_first_not_of("0123456789") != std::string::npos) {
+            throw std::invalid_argument(errorSubject + " does not name a position: a position is '#' and its number, counted from 1");
+        }
+        const std::size_t number = std::stoul(digits);
+        if (number == 0) throw std::invalid_argument(errorSubject + " does not name a position: positions are counted from 1");
+        if (number > positionNames.size()) {
+            throw std::invalid_argument(errorSubject + " names position " + digits + ", but the pattern has only " +
+                                        std::to_string(positionNames.size()) + (positionNames.size() == 1 ? " position" : " positions"));
+        }
+        return number - 1;
+    }
+    auto named = std::find(positionNames.begin(), positionNames.end(), std::optional<std::string>(target));
+    if (named == positionNames.end()) {
+        throw std::invalid_argument(errorSubject + " names no position: no position has \"as\": \"" + target + "\"");
+    }
+    return static_cast<std::size_t>(named - positionNames.begin());
+}
+
+// "!mint-$start.number" as "!mint-#1.number", so that the key itself says where it measures from: a position
+// before its own, which does not repeat.
+std::string numberedMintKey(const PatternKeyLookup& key, const ReferenceScope& scope) {
+    const std::string target = positionOfMintKey(key.baseKey);
+    const std::string errorSubject = patternKeyLocation(scope.ownPosition, key.rawKey, scope.path) + ": '" + target + "'";
+    const std::size_t position = positionNamed(target, errorSubject, scope);
+    if (position >= scope.ownPosition) {
+        throw std::invalid_argument(errorSubject + " names its own or a later position, an interval is measured from a position before it");
+    }
+    if (scope.pattern[position].repeat) {
+        throw std::invalid_argument(errorSubject + " names a position that repeats and has no single note");
+    }
+    std::string numbered = key.rawKey;
+    return numbered.replace(numbered.find(target), target.size(), "#" + std::to_string(position + 1));
+}
+
+PositionReference resolve(const PatternValue& value, const std::string& rawKey, const ReferenceScope& scope) {
     const std::size_t ownPosition = scope.ownPosition;
-    const std::string here = patternKeyLocation(ownPosition, rawKey, scope.path) + ": '" + value.text + "'";
+    const std::string errorSubject = patternKeyLocation(ownPosition, rawKey, scope.path) + ": '" + value.text + "'";
     const PatternKeyLookup own = findPatternKey(rawKey);
     const std::string ownKey = own.negated ? rawKey.substr(1) : rawKey; // "hint-14.number"
     // The position, then the key it reads, if another than the own: "#1", "$start.hint-14.number".
@@ -60,49 +98,32 @@ PositionReference resolve(const PatternValue& value, const std::string& rawKey, 
 
     PositionReference reference;
     reference.key = readKey;
-    if (target[0] == '#') {
-        const std::string digits = target.substr(1);
-        if (digits.size() > 6 || digits.find_first_not_of("0123456789") != std::string::npos) {
-            throw std::invalid_argument(here + " does not name a position: a position is '#' and its number, counted from 1");
-        }
-        const std::size_t number = std::stoul(digits);
-        if (number == 0) throw std::invalid_argument(here + " does not name a position: positions are counted from 1");
-        if (number > positionNames.size()) {
-            throw std::invalid_argument(here + " names position " + digits + ", but the pattern has only " +
-                                        std::to_string(positionNames.size()) + (positionNames.size() == 1 ? " position" : " positions"));
-        }
-        reference.position = number - 1;
-    } else {
-        auto named = std::find(positionNames.begin(), positionNames.end(), std::optional<std::string>(target));
-        if (named == positionNames.end()) {
-            throw std::invalid_argument(here + " names no position: no position has \"as\": \"" + target + "\"");
-        }
-        reference.position = static_cast<std::size_t>(named - positionNames.begin());
-    }
+    reference.position = positionNamed(target, errorSubject, scope);
     if (reference.position > ownPosition) {
-        throw std::invalid_argument(here + " names a later position, a position can only read the positions before it and itself");
+        throw std::invalid_argument(errorSubject + " names a later position, a position can only read the positions before it and itself");
     }
     if (reference.position == ownPosition && !scope.pattern[ownPosition].subPattern.empty()) {
-        throw std::invalid_argument(here + " names the position of its own subPattern, which repeats and has no single value");
+        throw std::invalid_argument(errorSubject + " names the position of its own subPattern, which repeats and has no single value");
     }
     if (reference.position != ownPosition && scope.pattern[reference.position].repeat) {
-        throw std::invalid_argument(here + " names a position that repeats and has no single value");
+        throw std::invalid_argument(errorSubject + " names a position that repeats and has no single value");
     }
 
     if (!own.patternKey || !own.valueSpec().positionReference) {
-        throw std::invalid_argument(here + ": '" + rawKey + "' cannot be held against a position of the pattern");
+        throw std::invalid_argument(errorSubject + ": '" + rawKey + "' cannot be held against a position of the pattern");
     }
     const PatternKeyLookup read = findPatternKey(readKey);
     if (!read.patternKey || read.negated || !read.valueSpec().positionReference) {
-        throw std::invalid_argument(here + ": '" + readKey + "' is no key a reference can read");
+        throw std::invalid_argument(errorSubject + ": '" + readKey + "' is no key a reference can read");
     }
     if (!acceptsValueOf(own, read)) {
-        throw std::invalid_argument(here + ": a '" + readKey + "' value is no '" + ownKey + "' value");
+        throw std::invalid_argument(errorSubject + ": a '" + readKey + "' value is no '" + ownKey + "' value");
     }
     return reference;
 }
 
 void resolveReferencesInPosition(PatternPosition& position, const ReferenceScope& scope) {
+    std::vector<std::pair<std::string, std::string>> numberedMintKeys;
     for (auto& [rawKey, values] : position.keys) {
         if (rawKey == kPositionNameKey) {
             if (!scope.path.empty()) {
@@ -111,9 +132,21 @@ void resolveReferencesInPosition(PatternPosition& position, const ReferenceScope
             }
             continue;
         }
+        const PatternKeyLookup key = findPatternKey(rawKey);
+        if (key.is(PatternKeyId::MintPosition)) numberedMintKeys.emplace_back(rawKey, numberedMintKey(key, scope));
         for (PatternValue& value : values) {
             if (value.isPositionReference()) value.positionReference = resolve(value, rawKey, scope);
         }
+    }
+    for (const auto& [rawKey, numbered] : numberedMintKeys) {
+        if (rawKey == numbered) continue;
+        if (position.keys.count(numbered)) {
+            throw std::invalid_argument(patternKeyLocation(scope.ownPosition, rawKey, scope.path) + " and '" + numbered +
+                                        "' are the same key: both measure from position " + numbered.substr(numbered.find('#') + 1));
+        }
+        auto key = position.keys.extract(rawKey);
+        key.key() = numbered;
+        position.keys.insert(std::move(key));
     }
     for (std::size_t inner = 0; inner < position.subPattern.size(); ++inner) {
         ReferenceScope innerScope = scope;

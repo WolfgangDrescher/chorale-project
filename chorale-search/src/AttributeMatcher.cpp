@@ -695,7 +695,8 @@ bool hasOnlyExactDurations(const PositionKeys& position) {
 void normalizePatternValue(const PositionKey& positionKey, PatternValue& value) {
     if (value.text == "*" || value.hasComparisonOperator() || value.isVoiceReference() || value.isPositionReference()) return;
     // mint.direction "none" is a unison, which goes nowhere.
-    if (positionKey.is(PatternKeyId::Mint) && positionKey.patternKeyPart && value.text == kNoDirection) value.text = "P1";
+    const bool isMint = positionKey.is(PatternKeyId::Mint) || positionKey.is(PatternKeyId::MintPosition);
+    if (isMint && positionKey.patternKeyPart && value.text == kNoDirection) value.text = "P1";
     if (positionKey.is(PatternKeyId::Metweight)) value.text = normalizeMetweightValue(value.text).value_or(value.text);
     else if (positionKey.is(PatternKeyId::Mode)) value.text = normalizeModeName(value.text).value_or(value.text);
     else if (positionKey.is(PatternKeyId::Sylpos)) value.text = normalizeSylposValue(value.text).value_or(value.text);
@@ -988,6 +989,7 @@ void validateValues(const PositionKey& positionKey, const MatcherOptions& option
 
 void forEachPositionReference(const CompiledPosition& position, const std::function<void(const PositionReference&)>& visit) {
     for (const PositionKey& positionKey : position.keys) {
+        if (positionKey.mintOrigin) visit(PositionReference{*positionKey.mintOrigin, kKernKey});
         for (const PatternValue& value : positionKey.values) {
             if (value.positionReference) visit(*value.positionReference);
         }
@@ -1085,8 +1087,9 @@ CompiledPosition AttributeMatcher::compilePosition(const PatternPosition& positi
             group->otherVoiceKeys.push_back(std::move(otherVoiceKey));
             continue;
         }
-        compiled.hasReferences = compiled.hasReferences || hasPositionReference(values);
         PositionKey& positionKey = compiled.keys.emplace_back(PositionKey{findPatternKey(rawKey), values});
+        if (positionKey.is(PatternKeyId::MintPosition)) positionKey.mintOrigin = originOfMintKey(positionKey.baseKey);
+        compiled.hasReferences = compiled.hasReferences || hasPositionReference(values) || positionKey.mintOrigin;
         validateValues(positionKey, m_options);
         for (PatternValue& value : positionKey.values) normalizePatternValue(positionKey, value);
         if (positionKey.readsLyrics()) m_readsLyrics = true;
@@ -1261,6 +1264,10 @@ PositionKeys AttributeMatcher::withReferencesRead(const HumdrumChorale& chorale,
     PositionKeys read = position;
     for (PositionKey& positionKey : read) {
         if (positionKey.readsLyrics()) continue;
+        if (positionKey.mintOrigin && *positionKey.mintOrigin < matched.size() && matched[*positionKey.mintOrigin]) {
+            const int line = matched[*positionKey.mintOrigin]->token->getLineNumber();
+            positionKey.mintOriginNote = chorale.soundingTokenAtLine(kKernKey, voice, line);
+        }
         const bool intoOctave = positionKey.is(PatternKeyId::Fb); // fb has its figures within the octave
         std::vector<PatternValue> values;
         for (PatternValue& value : positionKey.values) {
@@ -1300,7 +1307,15 @@ std::optional<bool> AttributeMatcher::matchKey(const HumdrumChorale& chorale, st
     }
 
     bool matched;
-    if (isWildcard(allowed) && isKeyContextKey(positionKey)) {
+    if (positionKey.is(PatternKeyId::MintPosition)) {
+        // Without a note struck here or sounding there, there is no interval: only the negated key holds.
+        hum::HTp origin = positionKey.mintOriginNote;
+        hum::HTp note = lookupToken(chorale, voice, lineNumber, kKernKey);
+        const bool attacked = note && note->isData() && !note->isRest() && !note->isSecondaryTiedNote();
+        const std::string interval = attacked && origin && origin->isData() ? mintIntervalToken(origin, note) : "";
+        matched = !interval.empty() && (isWildcard(allowed) || mintInList(allowed, interval, m_options.mintAllowIntervalComplementation,
+                                                                         m_options.hintReduceCompound));
+    } else if (isWildcard(allowed) && isKeyContextKey(positionKey)) {
         // Any value, but a value: an undefined key has no mode and no degree.
         matched = keyContextValue(chorale, lineNumber, positionKey.patternKey->id).has_value();
     } else if (isWildcard(allowed)) {

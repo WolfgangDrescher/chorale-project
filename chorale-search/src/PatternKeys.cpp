@@ -168,6 +168,11 @@ constexpr ValueSpec kHintPairWildcardValues{
     .comparable = true,
     .isValidValue = isValidIntervalFigure, .isValidComparisonValue = isValidHintComparisonValue,
 };
+// The position of "mint-#1" is in its key: its values name none.
+constexpr ValueSpec kMintPositionValues{
+    .comparable = true,
+    .isValidValue = isValidMintValue, .isValidComparisonValue = isValidMintComparisonValue,
+};
 
 constexpr ValueSpec kPitchPart{
     .comparable = true, .voiceReference = true, .positionReference = true,
@@ -186,6 +191,11 @@ constexpr ValueSpec kIntervalPart{
     .isValidValue = isValidIntervalWithQuality, .isValidComparisonValue = isValidIntervalWithQuality,
 };
 constexpr ValueSpec kDirectionPart{.positionReference = true, .isValidValue = isValidDirection};
+constexpr ValueSpec kMintPositionDirectionPart{.isValidValue = isValidDirection};
+constexpr ValueSpec kMintPositionIntervalPart{
+    .comparable = true,
+    .isValidValue = isValidIntervalWithQuality, .isValidComparisonValue = isValidIntervalWithQuality,
+};
 constexpr ValueSpec kFigureNumbersPart{.positionReference = true, .isValidValue = isValidFigureNumbers};
 
 std::vector<PatternKey> buildPatternKeys() {
@@ -363,6 +373,17 @@ std::vector<PatternKey> buildPatternKeys() {
             .everyOnset = true,
             .valueSpec = kHintPairWildcardValues,
             .parts = hintPairWildcardParts,
+        },
+        {
+            .id = Id::MintPosition,
+            .name = "mint-<position>",
+            .coversQueryKey = isMintPositionKey,
+            .valueSpec = kMintPositionValues,
+            .parts = {
+                {"direction", kMintPositionDirectionPart},
+                {"number", kNumberOfPairWildcardPart},
+                {"interval", kMintPositionIntervalPart},
+            },
         },
         {
             .id = Id::HintPairCurrent,
