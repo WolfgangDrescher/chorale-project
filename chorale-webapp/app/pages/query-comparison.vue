@@ -114,7 +114,7 @@ const findsInView = (change) => (view.value === 'comparison' ? change !== 'missi
 
 // What the view finds, and what it does not where it misses an expected note.
 function isShown(change, note) {
-    return findsInView(change) || (hasExpectation.value && note.expected);
+    return findsInView(change) || (hasExpectation.value && note.expected && !note.uncertain);
 }
 
 function fillColor(change) {
@@ -196,8 +196,9 @@ function judgementOf(change, note) {
     return deviates(change, note) ? 'wrong' : 'right';
 }
 
-// A note both queries judge alike has a chip only where they are wrong about it.
-const hasChip = (change, judgement) => judgement !== 'right' || change === 'lost' || change === 'added';
+// A note has a chip where the queries differ about it, or the one judged is wrong about it.
+const isDifference = (change) => change === 'lost' || change === 'added';
+const hasChip = (change, judgement) => judgement === 'wrong' || (isDifference(change) && findsInView(change));
 
 // The notes of a change as groups of circles, with expected notes a group for each judgement,
 // told apart by a chip. A figure is filled by its section and has only the chip.
