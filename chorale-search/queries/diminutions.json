@@ -20,6 +20,7 @@
             "feature": "hint-**",
             "voices": "@lower, @upper",
             "hintReduceCompound": true,
+            "everyPosition": { "fermata": false },
             "pattern": [
                 { "as": "$preparation", "attack": true, "!hint-@pair": ["2", "7", "A4", "d5", "A5", "d4"] },
                 { "repeat": "*", "sustain": true },
@@ -30,13 +31,16 @@
                     "@anyOther": { "attack": true, "metweight": ["s", "hs", "w"] }
                 },
                 { "repeat": "*", "sustain": true },
-                { "as": "$resolution", "mint": "-2" }
+                { "repeat": "?", "attack": true, "!mint-$preparation": ["-2", "P1"] },
+                { "repeat": "*", "sustain": true },
+                { "as": "$resolution", "mint-$preparation": "-2", "fermata": "*" }
             ]
         },
         {
             "feature": "hint-**",
             "voices": "@lower, @upper",
             "hintReduceCompound": true,
+            "everyPosition": { "fermata": false },
             "pattern": [
                 { "as": "$preparation", "attack": true, "!hint-@pair": ["2", "7", "A4", "d5", "A5", "d4"] },
                 { "repeat": "*", "sustain": true },
@@ -48,7 +52,9 @@
                     "@anyOther": { "attack": true, "metweight": ["s", "hs", "w"] }
                 },
                 { "repeat": "*", "sustain": true },
-                { "as": "$resolution", "mint": "-2" }
+                { "repeat": "?", "attack": true, "!mint-$preparation": ["-2", "P1"] },
+                { "repeat": "*", "sustain": true },
+                { "as": "$resolution", "mint-$preparation": "-2", "fermata": "*" }
             ]
         }
     ],
