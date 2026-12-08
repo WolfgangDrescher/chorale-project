@@ -13,10 +13,10 @@ defineProps({
     <UCard>
         <template #header>
             <div class="flex items-center justify-between gap-4">
-                <div class="flex flex-wrap items-baseline gap-x-2">
-                    <NuxtLink :to="to" class="flex flex-wrap items-baseline gap-x-2 hover:text-primary">
-                        <span class="font-semibold">{{ choraleId }}</span>
-                        <span v-if="chorale?.title">{{ chorale.title }}</span>
+                <div class="flex flex-wrap items-center gap-x-2">
+                    <ChoraleIdCopyButton :chorale-id="choraleId" icon-only-when-copied />
+                    <NuxtLink :to="to" class="hover:text-primary">
+                        {{ chorale?.title ?? $t('openChoralePage') }}
                     </NuxtLink>
                     <span v-if="chorale?.bwv" class="text-sm text-muted">{{ chorale.bwv }}</span>
                 </div>

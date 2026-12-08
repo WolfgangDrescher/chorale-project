@@ -408,10 +408,12 @@ function highlightGroups(chorale) {
                 <UCard v-for="chorale in pagedChorales" :key="chorale.choraleId">
                     <template #header>
                         <div class="flex items-center justify-between gap-4">
-                            <NuxtLink :to="localePath(`/chorale/bach/${chorale.choraleId}`)" class="flex flex-wrap items-baseline gap-x-2 hover:text-primary">
-                                <span class="font-semibold">{{ chorale.choraleId }}</span>
-                                <span>{{ metadata?.[chorale.choraleId]?.title }}</span>
-                            </NuxtLink>
+                            <div class="flex flex-wrap items-center gap-x-2">
+                                <ChoraleIdCopyButton :chorale-id="chorale.choraleId" icon-only-when-copied />
+                                <NuxtLink :to="localePath(`/chorale/bach/${chorale.choraleId}`)" class="hover:text-primary">
+                                    {{ metadata?.[chorale.choraleId]?.title ?? $t('openChoralePage') }}
+                                </NuxtLink>
+                            </div>
                             <div class="flex items-center gap-2">
                                 <UBadge color="neutral" variant="outline" :label="`${chorale.unchanged.length} ${$t('queryComparisonUnchanged')}`" />
                                 <UBadge v-if="chorale.lost.length" color="error" variant="subtle" :label="`${chorale.lost.length} ${$t('queryComparisonLost')}`" />

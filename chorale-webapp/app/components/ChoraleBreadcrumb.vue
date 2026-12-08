@@ -1,6 +1,4 @@
 <script setup>
-import { useClipboard } from '@vueuse/core';
-
 const props = defineProps({
     // The id of a collection in chorale-collections.js, Bach's included.
     collectionId: { type: String, required: true },
@@ -10,7 +8,6 @@ const props = defineProps({
 
 const { t } = useI18n();
 const localePath = useLocalePath();
-const { copy, copied } = useClipboard();
 
 const collections = [BACH_CHORALES, ...CHORALE_COLLECTIONS];
 const collection = findChoraleCollection(props.collectionId);
@@ -43,18 +40,7 @@ const collectionMenuItems = collections.map(({ id, name }) => ({
             </UDropdownMenu>
         </template>
         <template #chorale="{ item }">
-            <UTooltip :text="copied ? t('copied') : t('copy')" :content="{ side: 'top' }">
-                <UButton
-                    :label="item.label"
-                    :trailing-icon="copied ? 'lucide:copy-check' : 'lucide:copy'"
-                    color="neutral"
-                    variant="soft"
-                    size="xs"
-                    class="min-w-0 font-mono"
-                    :ui="{ trailingIcon: 'text-dimmed' }"
-                    @click="copy(item.label)"
-                />
-            </UTooltip>
+            <ChoraleIdCopyButton :chorale-id="item.label" />
         </template>
     </UBreadcrumb>
 </template>
