@@ -284,6 +284,12 @@ function highlightGroups(chorale) {
                                 </ul>
                             </template>
                         </UAlert>
+                        <i18n-t v-else-if="editor.side.results.value" keypath="matchesFound" :plural="Object.keys(editor.side.results.value).length" tag="p" class="mt-2 text-sm text-muted" scope="global">
+                            <template #matches>{{ Object.values(editor.side.results.value).flat().length }}</template>
+                            <template #duration>
+                                <span class="text-dimmed tabular-nums">({{ $t('searchDuration', { duration: formatDuration(editor.side.durationMs.value) }) }})</span>
+                            </template>
+                        </i18n-t>
                     </UFormField>
                 </div>
                 <ConfirmationPrompt

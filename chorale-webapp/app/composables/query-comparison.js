@@ -12,6 +12,7 @@ export function useQueryComparison(baseQuery, draftQuery, expectedChorales, judg
 
     function createSearch(query) {
         const results = ref(null);
+        const durationMs = ref(null);
         const error = ref(null);
         async function search() {
             error.value = null;
@@ -22,12 +23,13 @@ export function useQueryComparison(baseQuery, draftQuery, expectedChorales, judg
                     headers: { 'content-type': 'application/json' },
                 });
                 results.value = response.results;
+                durationMs.value = response.durationMs;
             } catch (e) {
                 results.value = null;
                 error.value = e;
             }
         }
-        return { results, error, search };
+        return { results, durationMs, error, search };
     }
 
     const base = createSearch(baseQuery);
