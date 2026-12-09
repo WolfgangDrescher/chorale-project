@@ -335,7 +335,7 @@ export const searchRequestFieldSchemas = {
     everyPosition: {
         ...positionFeaturesSchema,
         minProperties: 0,
-        description: 'Features every position of the pattern checks, as if they were written in each one. A position that checks the same feature itself, negated or not, keeps its own value.',
+        description: 'Features every position of the pattern checks, as if they were written in each one. A position that checks the same feature itself, negated or not, keeps its own value. A position with a "repeat" of 0 does not take them.',
         suggestSortText: '2.5',
     },
     mintStartAtPreviousToken: {

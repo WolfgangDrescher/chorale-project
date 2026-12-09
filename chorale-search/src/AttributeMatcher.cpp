@@ -1107,7 +1107,7 @@ CompiledPosition AttributeMatcher::compilePosition(const PatternPosition& positi
     // The positions of a subPattern check the keys of the position around them, as everyPosition has it.
     for (std::size_t index = 0; index < position.subPattern.size(); ++index) {
         PatternPosition inner = position.subPattern[index];
-        addMissingKeys(inner.keys, position.keys);
+        if (!inner.repeat || !inner.repeat->never()) addMissingKeys(inner.keys, position.keys);
         std::vector<std::size_t> innerPath = path;
         innerPath.push_back(index);
         compiled.subPattern.push_back(compilePosition(inner, std::move(innerPath)));

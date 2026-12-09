@@ -281,9 +281,11 @@ std::vector<PatternPosition> patternFromJson(const nlohmann::json& j) {
     return resolvePositionReferences(result);
 }
 
-// A position keeps its own value of a key, negated or not.
+// A position keeps its own value of a key, negated or not. What must not come excludes only what it says itself.
 void applyEveryPosition(std::vector<PatternPosition>& pattern, const AttributeMap& everyPosition) {
-    for (PatternPosition& position : pattern) addMissingKeys(position.keys, everyPosition);
+    for (PatternPosition& position : pattern) {
+        if (!position.repeat || !position.repeat->never()) addMissingKeys(position.keys, everyPosition);
+    }
 }
 
 // The tags of "regolaTags", each a tag of a chord. An empty list would leave it open whether it means all

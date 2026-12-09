@@ -4037,6 +4037,20 @@ TEST_CASE(repeat_never_forbids_what_comes_and_takes_no_onset) {
     CHECK_THROWS(AttributeMatcher("kern", {c, nothing}));
 }
 
+TEST_CASE(repeat_never_in_a_sub_pattern_excludes_only_its_own_keys) {
+    std::istringstream score("**kern\n4c\n4e\n4c\n2e\n4c\n*-\n");
+    HumdrumChorale chorale(score, "melody", false);
+    PatternPosition noE{.keys = {{"kern", {"e"}}}};
+    noE.repeat = PatternRepeat{.min = 0, .max = 0};
+    PatternPosition quarters{.keys = {{"duration", {"4"}}}};
+    quarters.repeat = PatternRepeat{.min = 1, .max = 1};
+    quarters.subPattern = {PatternPosition{.keys = {{"kern", {"c"}}}}, noE};
+    // The half note e is excluded too: the quarter next to the subPattern is not asked of it.
+    const auto matches = AttributeMatcher("kern", {quarters}).findAll(chorale, 1);
+    REQUIRE(matches.size() == 1u);
+    CHECK_EQ(matches[0].startLineNumber, 6);
+}
+
 TEST_CASE(repeat_of_a_sub_pattern_holds_its_own_keys_on_every_onset) {
     std::istringstream score("**kern\n4c\n4e\n4c\n2e\n4c\n*-\n");
     HumdrumChorale chorale(score, "melody", false);

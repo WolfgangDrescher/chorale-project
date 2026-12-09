@@ -100,6 +100,16 @@ TEST_CASE(query_from_json_adds_every_position_to_each_position_without_the_key) 
     CHECK_EQ(q.pattern[2].keys.size(), std::size_t{3});
 }
 
+TEST_CASE(query_from_json_keeps_every_position_out_of_what_must_not_come) {
+    Query q = queryFromJson(json::parse(R"({
+        "feature": "deg",
+        "everyPosition": { "fermata": false },
+        "pattern": [{ "deg": "7" }, { "repeat": 0, "deg": "1" }]
+    })"));
+    CHECK(q.pattern[0].keys.count("fermata"));
+    CHECK_EQ(q.pattern[1].keys.size(), std::size_t{1});
+}
+
 TEST_CASE(query_from_json_applies_every_position_of_a_group_to_the_group_only) {
     Query q = queryFromJson(json::parse(R"({
         "feature": "deg",
