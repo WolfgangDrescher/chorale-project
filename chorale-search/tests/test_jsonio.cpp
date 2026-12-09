@@ -1458,7 +1458,7 @@ TEST_CASE(query_from_json_reads_how_often_a_position_repeats) {
     CHECK(*q.pattern[3].repeat == (PatternRepeat{.min = 3, .max = 3}));
     CHECK(*q.pattern[4].repeat == (PatternRepeat{.min = 0, .max = 8}));
     CHECK(*q.pattern[5].repeat == (PatternRepeat{.min = 2, .greedy = true}));
-    for (const char* refused : {R"("!")", "0", "-1", "1.5", R"({"min":"2"})", R"({"times":2})", R"({"greedy":1})", R"({"max":0})",
+    for (const char* refused : {R"("!")", "-1", "1.5", R"({"min":"2"})", R"({"times":2})", R"({"greedy":1})",
                                 R"({"min":3,"max":2})", "[1,2]"}) {
         CHECK_THROWS(queryFromJson(json::parse(std::string(R"({"feature":"kern","pattern":[{"repeat":)") + refused + R"(},{"kern":"c"}]})")));
     }
@@ -1470,6 +1470,23 @@ TEST_CASE(query_from_json_reads_how_often_a_position_repeats) {
     }
 }
 
+TEST_CASE(query_from_json_reads_what_must_not_come) {
+    const char* written = R"({"feature":"kern","voices":"all","pattern":[{"kern":"c"},{"repeat":"*"},{"repeat":0,"kern":"d"}]})";
+    const Query q = queryFromJson(json::parse(written));
+    CHECK(q.pattern[2].repeat->never());
+    CHECK_EQ(queryToJson(q)["pattern"], json::parse(written)["pattern"]);
+    // A max of 0 is the same.
+    for (const char* same : {R"({"max":0})", R"({"min":0,"max":0})"}) {
+        const Query other = queryFromJson(json::parse(std::string(R"({"feature":"kern","pattern":[{"kern":"c"},{"repeat":)") + same + R"(,"kern":"d"}]})"));
+        CHECK(*other.pattern[1].repeat == *q.pattern[2].repeat);
+    }
+    // Nothing, a name, and nothing else in the pattern.
+    for (const char* refused : {R"([{"kern":"c"},{"repeat":0}])", R"([{"kern":"c"},{"as":"$d","repeat":0,"kern":"d"}])",
+                                R"([{"repeat":0,"kern":"d"}])"}) {
+        CHECK_THROWS(queryFromJson(json::parse(std::string(R"({"feature":"kern","pattern":)") + refused + "}")));
+    }
+}
+
 TEST_CASE(query_from_json_reads_a_sub_pattern_that_repeats) {
     Query q = queryFromJson(json::parse(R"({"feature":"kern","pattern":[{"kern":"c"},
         {"repeat":{"min":2,"greedy":true},"mode":"minor","subPattern":[{"mint":"-P4"},{"repeat":{"greedy":true},"subPattern":[{"mint":"+2"}]}]}]})"));
@@ -1478,8 +1495,11 @@ TEST_CASE(query_from_json_reads_a_sub_pattern_that_repeats) {
     CHECK_EQ(q.pattern[1].subPattern[0].keys.at("mint"), (std::vector<PatternValue>{"-P4"}));
     CHECK_EQ(q.pattern[1].subPattern[1].subPattern[0].keys.at("mint"), (std::vector<PatternValue>{"+2"}));
 
-    // Without a repeat, empty, with a repeat of nothing, and a pattern of nothing.
-    for (const char* refused : {R"([{"kern":"c"},{"subPattern":[{"kern":"d"}]}])", R"([{"kern":"c"},{"repeat":"+","subPattern":[]}])",
+    // Without a repeat it is matched once.
+    q = queryFromJson(json::parse(R"({"feature":"kern","pattern":[{"kern":"c"},{"subPattern":[{"kern":"d"}]}]})"));
+    CHECK(*q.pattern[1].repeat == (choralesearch::PatternRepeat{.min = 1, .max = 1}));
+    // Empty, with a repeat of nothing, and a pattern of nothing.
+    for (const char* refused : {R"([{"kern":"c"},{"repeat":"+","subPattern":[]}])",
                                 R"([{"kern":"c"},{"repeat":"+","subPattern":[{"repeat":"*"}]}])", R"([{"repeat":"*"},{"repeat":{"max":3}}])"}) {
         CHECK_THROWS(queryFromJson(json::parse(std::string(R"({"feature":"kern","pattern":)") + refused + "}")));
     }

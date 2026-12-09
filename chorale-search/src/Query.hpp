@@ -98,6 +98,8 @@ struct PatternRepeat {
     std::optional<std::size_t> maxQuarterNotes;
 
     bool limitsDuration() const { return minDuration || maxDuration || minQuarterNotes || maxQuarterNotes; }
+    // A repeat of 0: the position must not come here, and takes no onset.
+    bool never() const { return max == 0; }
     bool operator==(const PatternRepeat&) const = default;
 };
 

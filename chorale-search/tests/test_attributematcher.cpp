@@ -3997,6 +3997,46 @@ TEST_CASE(repeat_of_a_sub_pattern_matches_all_of_it_each_time) {
     CHECK_EQ(finished[0].positionOnsets[1].onsetCount, std::size_t{4});
 }
 
+TEST_CASE(repeat_never_forbids_what_comes_and_takes_no_onset) {
+    std::istringstream score("**kern\n4c\n4e\n4c\n4e\n4c\n4g\n4c\n*-\n");
+    HumdrumChorale chorale(score, "melody", false);
+    const PatternPosition c{.keys = {{"kern", {"c"}}}};
+    const PatternPosition e{.keys = {{"kern", {"e"}}}};
+    PatternPosition noE = e;
+    noE.repeat = PatternRepeat{.min = 0, .max = 0};
+    // A c no e follows: before the g, and the last note, which nothing follows.
+    const auto withoutE = AttributeMatcher("kern", {c, noE}).findAll(chorale, 1);
+    REQUIRE(withoutE.size() == 2u);
+    CHECK(withoutE[0].startPosition == 4);
+    CHECK(withoutE[0].endPosition == 4);
+    CHECK(withoutE[1].startPosition == 6);
+    CHECK_EQ(withoutE[0].positionOnsets[1].onsetCount, std::size_t{0});
+
+    // Before a position it looks at the onset of that position: the same notes, as a c that begins no c e.
+    PatternPosition noCAndE;
+    noCAndE.repeat = PatternRepeat{.min = 0, .max = 0};
+    noCAndE.subPattern = {c, e};
+    const auto beginsNoPair = AttributeMatcher("kern", {noCAndE, c}).findAll(chorale, 1);
+    REQUIRE(beginsNoPair.size() == 2u);
+    CHECK(beginsNoPair[0].startPosition == 4);
+    CHECK(beginsNoPair[1].startPosition == 6);
+
+    // A repeat before it goes on until it does not come: from the first c past the e, which a c follows.
+    PatternPosition notes;
+    notes.repeat = PatternRepeat{.min = 1};
+    PatternPosition noC = c;
+    noC.repeat = PatternRepeat{.min = 0, .max = 0};
+    const auto upToNoC = AttributeMatcher("kern", {c, notes, noC}).findAll(chorale, 1);
+    REQUIRE(!upToNoC.empty());
+    CHECK(upToNoC[0].startPosition == 0);
+    CHECK(upToNoC[0].endPosition == 2);
+
+    // Nothing is not what must not come.
+    PatternPosition nothing;
+    nothing.repeat = PatternRepeat{.min = 0, .max = 0};
+    CHECK_THROWS(AttributeMatcher("kern", {c, nothing}));
+}
+
 TEST_CASE(repeat_of_a_sub_pattern_holds_its_own_keys_on_every_onset) {
     std::istringstream score("**kern\n4c\n4e\n4c\n2e\n4c\n*-\n");
     HumdrumChorale chorale(score, "melody", false);

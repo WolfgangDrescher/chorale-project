@@ -24,10 +24,10 @@ bool hasRepeatWithoutFixedCount(const std::vector<PatternPosition>& pattern);
 std::optional<hum::HumNum> shortestDuration(const PatternRepeat& repeat);
 std::optional<hum::HumNum> longestDuration(const PatternRepeat& repeat);
 
-// Throws, naming the position, for a repeat that cannot be matched: a max of 0 or below its min, a longest
-// duration below its shortest, a subPattern without a repeat or with repeats that match no onset, a pattern
-// that matches no onset, and with `notesMaySplitOrMerge` (durationAllowSplitNotes, durationAllowMergedNotes) a
-// duration of a position that repeats.
+// Throws, naming the position, for a repeat that cannot be matched: a max below its min, a repeat of 0 of
+// nothing, a longest duration below its shortest, a subPattern without a repeat or with repeats that match no
+// onset, a pattern that matches no onset, and with `notesMaySplitOrMerge` (durationAllowSplitNotes,
+// durationAllowMergedNotes) a duration of a position that repeats.
 void validateRepeats(const std::vector<PatternPosition>& pattern, bool notesMaySplitOrMerge);
 
 // The path of a repeat that nothing has to follow and that neither is greedy nor has to last: where nothing

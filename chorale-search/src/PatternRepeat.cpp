@@ -24,7 +24,9 @@ void validateNestedRepeats(const std::vector<PatternPosition>& positions, const 
         if (!position.subPattern.empty() && !position.repeat) throw std::invalid_argument(here + ": a subPattern needs a repeat");
         if (position.repeat) {
             const PatternRepeat& repeat = *position.repeat;
-            if (repeat.max && *repeat.max == 0) throw std::invalid_argument(here + ": a repeat needs a max of at least 1");
+            if (repeat.never() && position.keys.empty() && position.subPattern.empty()) {
+                throw std::invalid_argument(here + ": a repeat of 0 needs keys or a subPattern that must not come");
+            }
             if (repeat.max && repeat.min > *repeat.max) throw std::invalid_argument(here + ": a repeat needs a min of at most its max");
             if (repeat.maxQuarterNotes && *repeat.maxQuarterNotes == 0) {
                 throw std::invalid_argument(here + ": a repeat needs a maxQuarterNotes of at least 1");
@@ -111,6 +113,8 @@ std::optional<std::string> lastRepeatThatStops(const std::vector<PatternPosition
     for (std::size_t index = pattern.size(); index-- > 0;) {
         const PatternPosition& position = pattern[index];
         const std::string here = path + "[" + std::to_string(index) + "]";
+        // A repeat before what must not come goes on until it does not come.
+        if (position.repeat && position.repeat->never()) break;
         // A run that has to last goes on until it does.
         if (position.repeat && !shortestDuration(*position.repeat)) {
             const bool mayTakeMore = !position.repeat->max || *position.repeat->max > position.repeat->min;

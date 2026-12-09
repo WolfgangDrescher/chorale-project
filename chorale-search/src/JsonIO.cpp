@@ -175,9 +175,10 @@ void addOtherVoiceKeys(AttributeMap& pos, const std::string& voiceReference, con
     }
 }
 
-// "*", "+", "?" (at most once, if it can), a number of times, or an object with its limits and "greedy".
+// "*", "+", "?" (at most once, if it can), a number of times, 0 for what must not come, or an object with
+// its limits and "greedy".
 PatternRepeat repeatFromJson(const nlohmann::json& j, const std::string& context) {
-    const std::string must = context + "' must be '*', '+', '?', a number of times from 1, or an object with 'min', 'max', "
+    const std::string must = context + "' must be '*', '+', '?', a number of times, or an object with 'min', 'max', "
                              "'minDuration', 'maxDuration', 'minQuarterNotes', 'maxQuarterNotes' and 'greedy'";
     if (j.is_string()) {
         if (j == "*") return PatternRepeat{.min = 0};
@@ -185,7 +186,7 @@ PatternRepeat repeatFromJson(const nlohmann::json& j, const std::string& context
         if (j == "?") return PatternRepeat{.min = 0, .max = 1, .greedy = true};
         throw std::invalid_argument(must + " (got " + j.dump() + ")");
     }
-    if (j.is_number_unsigned() && j.get<std::size_t>() > 0) return PatternRepeat{.min = j.get<std::size_t>(), .max = j.get<std::size_t>()};
+    if (j.is_number_unsigned()) return PatternRepeat{.min = j.get<std::size_t>(), .max = j.get<std::size_t>()};
     if (!j.is_object()) throw std::invalid_argument(must + " (got " + j.dump() + ")");
     PatternRepeat repeat;
     for (auto it = j.begin(); it != j.end(); ++it) {
@@ -255,6 +256,7 @@ PatternPosition positionFromJson(const nlohmann::json& posJson, const std::strin
         }
         pos.keys[rawKey] = attributeValueFromJson(it.value(), rawKey, name + "[" + rawKey + "]'");
     }
+    if (!pos.subPattern.empty() && !pos.repeat) pos.repeat = PatternRepeat{.min = 1, .max = 1};
     if (pos.repeat && pos.keys.count(kPositionNameKey)) {
         throw std::invalid_argument(name + "[" + kPositionNameKey + "]' names a position that repeats, which has no single value to read");
     }

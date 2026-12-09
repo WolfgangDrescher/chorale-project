@@ -227,9 +227,9 @@ const positionFeaturesSchema = {
     },
 };
 
-// How often a position matches in a row: "*", "+", a number of times, or a range.
+// How often a position matches in a row: "*", "+", "?", a number of times, 0 for never, or a range.
 const repeatSchema = {
-    description: 'Lets the position match several onsets in a row, each of which checks the other keys of the position: "*" any number, none included, "+" at least one, "?" one if there is one, a number exactly as many, or an object with "min" and "max", how long the run may last ("minDuration", "maxDuration", "minQuarterNotes", "maxQuarterNotes") and "greedy". Without other keys it is a gap where anything may come. A repeat goes on up to where the rest of the pattern matches; with "greedy" it takes as many onsets as it may. No other position can refer to it.',
+    description: 'Lets the position match several onsets in a row, each of which checks the other keys of the position: "*" any number, none included, "+" at least one, "?" one if there is one, a number as many, 0 none, where the position must not come, or an object with "min" and "max", how long the run may last ("minDuration", "maxDuration", "minQuarterNotes", "maxQuarterNotes") and "greedy". Without other keys it is a gap where anything may come. A repeat goes on up to where the rest of the pattern matches; with "greedy" it takes as many onsets as it may. No other position can refer to it.',
     oneOf: [
         {
             type: 'string',
@@ -240,13 +240,13 @@ const repeatSchema = {
                 'One onset if there is one, else none: { "max": 1, "greedy": true }.',
             ],
         },
-        { type: 'integer', minimum: 1, description: 'Exactly this many repeats.' },
+        { type: 'integer', minimum: 0, description: 'This many repeats. With 0 the position, or its subPattern, must not come here; it needs other keys or a subPattern.' },
         {
             type: 'object',
             additionalProperties: false,
             properties: {
                 min: { type: 'integer', minimum: 0, default: 0, description: 'At least this many repeats: onsets, or with a subPattern repeats of all of it.' },
-                max: { type: 'integer', minimum: 1, description: 'At most this many repeats; no limit without it.' },
+                max: { type: 'integer', minimum: 0, description: 'At most this many repeats; no limit without it. A max of 0 is the same as a repeat of 0.' },
                 minDuration: {
                     type: 'string',
                     pattern: '^[0-9]+\\.*$',
@@ -272,14 +272,13 @@ const repeatSchema = {
 const subPatternSchema = {
     type: 'array',
     minItems: 1,
-    description: 'A pattern this position repeats instead of a single onset: each repeat matches all of its positions in order, and each of them checks the other keys of this position too, unless it checks the same key itself. Needs a "repeat".',
+    description: 'A pattern this position repeats instead of a single onset: each repeat matches all of its positions in order, and each of them checks the other keys of this position too, unless it checks the same key itself. Without a "repeat" it is matched once, with a "repeat" of 0 it must not come.',
     items: { $ref: '#/definitions/subPatternPosition' },
 };
 
 // A position of a subPattern: what it checks and how often it repeats, without a name.
 const subPatternPositionSchema = {
     ...positionFeaturesSchema,
-    dependencies: { subPattern: ['repeat'] },
     properties: {
         repeat: repeatSchema,
         subPattern: subPatternSchema,

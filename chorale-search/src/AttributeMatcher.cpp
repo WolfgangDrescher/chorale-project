@@ -1778,6 +1778,17 @@ bool AttributeMatcher::matchSinglePosition(Walk& walk, std::size_t offset, std::
 bool AttributeMatcher::matchRepeat(Walk& walk, const CompiledPosition& position, std::optional<std::size_t> offset,
                                    std::size_t count, std::size_t runStart, std::size_t onsetIndex, const Continuation& next) const {
     const PatternRepeat& repeat = *position.repeat;
+    // What must not come is only looked at: it takes no onset and leaves nothing in the walk.
+    if (repeat.never()) {
+        const VerseSet verses = walk.verses;
+        const std::size_t repeated = walk.repeatedOnsets.size();
+        const bool comes = matchOnce(walk, position, offset, onsetIndex, [](std::size_t) { return true; });
+        walk.verses = verses;
+        walk.repeatedOnsets.erase(walk.repeatedOnsets.begin() + static_cast<std::ptrdiff_t>(repeated), walk.repeatedOnsets.end());
+        if (comes) return false;
+        if (offset) walk.positionOnsets[*offset] = buildPositionOnset(walk.onsets, onsetIndex, onsetIndex);
+        return next(onsetIndex);
+    }
     const hum::HumNum duration = repeat.limitsDuration() ? totalDuration(walk.onsets, runStart, onsetIndex) : hum::HumNum(0);
     if (position.longestDuration && duration > *position.longestDuration) return false;
 
