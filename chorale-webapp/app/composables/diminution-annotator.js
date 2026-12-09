@@ -44,8 +44,8 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
         active,
         // Null until loaded.
         occurrences: null,
-        // Null while a click only goes to its note.
-        current: 'consonantLeap',
+        // Null while a click only goes to its note. Carries over to the next chorale.
+        current: useState('annotated-diminution', () => 'consonantLeap'),
         // The notes clicked so far for a suspension, each its voice and line.
         pending: [],
         // null, 'saving', 'saved' or 'failed'.

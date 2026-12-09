@@ -39,9 +39,10 @@ const annotator = useModulationAnnotator(chorale.value.choraleId, player, annota
 useChoraleKeyboardShortcuts({ prevRoute: () => props.prevRoute, nextRoute: () => props.nextRoute, keysTaken: annotating });
 
 // The diminutions as the queries find them or as annotated by hand, and annotated with clicks on the notes.
-const diminutionSource = ref('found');
-const annotatingDiminutions = ref(false);
-const diminutionTestCasesOpen = ref(false);
+// What is shown and done carries over to the next chorale.
+const diminutionSource = useState('diminution-source', () => 'found');
+const annotatingDiminutions = useState('annotating-diminutions', () => false);
+const diminutionTestCasesOpen = useState('diminution-test-cases-open', () => false);
 const highlightedPassage = ref(null);
 const {
     notes: diminutionNotes,
