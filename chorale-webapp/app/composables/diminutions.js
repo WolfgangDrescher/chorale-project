@@ -116,10 +116,10 @@ export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', a
 
     // Beside the test cases a click only makes a candidate: it is not saved and gone once they close.
     let occurrencesBeforeTestCases = null;
-    watch(() => toValue(testCasesOpen), (open) => {
-        if (open) occurrencesBeforeTestCases = annotator.occurrences;
-        else annotator.occurrences = occurrencesBeforeTestCases;
-    });
+    watch(() => toValue(testCasesOpen) && annotator.occurrences !== null, (shown) => {
+        if (shown) occurrencesBeforeTestCases = annotator.occurrences;
+        else if (occurrencesBeforeTestCases) annotator.occurrences = occurrencesBeforeTestCases;
+    }, { immediate: true });
 
     const showsAnnotated = computed(() => toValue(source) === 'annotated' || toValue(annotating));
     const occurrences = computed(() => (showsAnnotated.value ? annotator.occurrences ?? {} : found.value));
