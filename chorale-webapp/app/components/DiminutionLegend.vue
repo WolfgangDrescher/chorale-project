@@ -73,10 +73,10 @@ const annotateIcon = computed(() => ({
                 <li v-for="diminution in legend" :key="diminution.id">
                     <UCheckbox :model-value="diminution.shown" @update:model-value="emit('toggle', diminution.id)">
                         <template #label>
-                            <span class="flex items-center gap-1.5">
+                            <span class="flex items-start gap-1.5">
                                 <button
                                     type="button"
-                                    class="size-4 shrink-0 rounded-full"
+                                    class="mt-0.5 size-4 shrink-0 rounded-full"
                                     :class="annotating ? 'cursor-pointer' : 'pointer-events-none'"
                                     :style="{
                                         backgroundColor: highlightColorsByName[diminution.color],
