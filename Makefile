@@ -104,7 +104,8 @@
 #
 # make test-diminutions
 #     check the queries of the diminutions against the chorales annotated in
-#     annotations/bach-diminutions.json. Not part of `make test`
+#     annotations/bach-diminutions.json and the single passages of
+#     annotations/bach-diminution-test-cases.json. Not part of `make test`
 
 # Single source of truth for "this is a target, not a chorale id". The catch-all
 # rule at the bottom means anything missing from this list would silently be

@@ -36,7 +36,9 @@
 #
 # make run-test-diminutions
 #     check the queries of queries/diminutions.json against the chorales
-#     annotated in ../annotations/bach-diminutions.json, outside of the suite
+#     annotated in ../annotations/bach-diminutions.json and, as a test of
+#     its own, against the passages of
+#     ../annotations/bach-diminution-test-cases.json, outside of the suite
 #
 # make clean
 #     remove build/. Leaves external/ alone on purpose, so the next build
@@ -95,7 +97,7 @@ run-tests:
 	$(run_test_suite)
 
 run-test-diminutions:
-	cd $(BUILD_DIR) && ./test_diminutions
+	cd $(BUILD_DIR) && { ./test_diminutions; annotated=$$?; ./test_diminution_test_cases && exit $$annotated; }
 
 TESTS_PASSED := $(BUILD_DIR)/.tests-passed
 

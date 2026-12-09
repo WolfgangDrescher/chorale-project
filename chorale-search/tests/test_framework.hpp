@@ -7,6 +7,7 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <sstream>
 #include <optional>
@@ -21,9 +22,10 @@
 
 namespace minitest {
 
+// `fn` is a function for a test case made at run time, e.g. one per entry of a file.
 struct TestCase {
     std::string name;
-    void (*fn)();
+    std::function<void()> fn;
 };
 
 inline std::vector<TestCase>& registry() {

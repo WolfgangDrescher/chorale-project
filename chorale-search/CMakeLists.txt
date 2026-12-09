@@ -207,6 +207,9 @@ if(BUILD_TESTS)
     add_executable(test_diminutions tests/test_diminutions.cpp)
     target_include_directories(test_diminutions PRIVATE tests)
     target_link_libraries(test_diminutions PRIVATE chorale_core)
+    add_executable(test_diminution_test_cases tests/test_diminution_test_cases.cpp)
+    target_include_directories(test_diminution_test_cases PRIVATE tests)
+    target_link_libraries(test_diminution_test_cases PRIVATE chorale_core)
     # Not part of the suite until the queries find what the annotations hold, see `make test-diminutions`.
 
     add_executable(test_segmentation tests/test_segmentation.cpp)
