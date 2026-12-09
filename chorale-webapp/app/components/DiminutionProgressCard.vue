@@ -12,13 +12,24 @@ const choraleRoute = useChoraleRoute();
 
 const shareFound = ({ found, annotated }) => (annotated ? found / annotated : 0);
 
-// A diminution is done when its queries find every annotated one and no other. The furthest come first.
+// A diminution is done when its queries find every annotated one and no other and meet all its test cases. The
+// furthest come first.
 const diminutions = DIMINUTIONS.map(({ id }) => {
     const counts = progress.diminutions[id];
-    return { id, ...counts, done: counts.annotated > 0 && counts.found === counts.annotated && !counts.surplus };
+    return { id, ...counts, done: counts.annotated > 0 && counts.found === counts.annotated && !counts.surplus && counts.testCasesMet === counts.testCases };
 }).sort((a, b) => b.done - a.done || shareFound(b) - shareFound(a) || a.surplus - b.surplus);
 const doneCount = diminutions.filter(({ done }) => done).length;
 const annotatedCount = diminutions.reduce((sum, { annotated }) => sum + annotated, 0);
+const testCaseCount = diminutions.reduce((sum, { testCases }) => sum + testCases, 0);
+
+// The bar of a diminution stacks what is found of the annotated chorales and the test cases that are met, out of
+// all of both. Each part is green once it is complete.
+function barItems({ annotated, found, testCases, testCasesMet }) {
+    return [
+        { value: found, color: annotated > 0 && found === annotated ? 'success' : 'primary', ui: { segment: testCases ? 'box-content border-e-2 border-(--ui-bg)' : '' } },
+        { value: testCasesMet, color: testCasesMet === testCases ? 'success' : 'primary' },
+    ];
+}
 
 const UNCERTAIN_CHIP = { icon: 'lucide:question-mark', color: UNCERTAIN_COLOR, size: 12 };
 // More dots than this no longer fit in a line and are not counted at a glance.
@@ -49,13 +60,12 @@ const annotatedChorales = computed(() => props.chorales.filter((chorale) => prog
                     <span class="leading-tight" :class="{ 'font-medium text-highlighted': diminution.done }">{{ t(`diminution.${diminution.id}`) }}</span>
                 </div>
                 <div class="pl-6 mt-2 sm:pl-0 sm:mt-0">
-                    <div class="h-1.5 rounded-full bg-accented overflow-hidden" aria-hidden="true">
-                        <div class="h-full" :class="diminution.done ? 'bg-success' : 'bg-primary'" :style="{ width: `${shareFound(diminution) * 100}%` }" />
-                    </div>
+                    <UProgressGroup :items="barItems(diminution)" :max="diminution.annotated + diminution.testCases" :ui="{ base: 'h-1.5' }" aria-hidden="true" />
                     <div class="flex flex-wrap gap-x-3 mt-1.5 text-xs text-muted tabular-nums">
                         <span>{{ t('projectProgressFoundOf', diminution) }}</span>
                         <span v-if="diminution.surplus" class="ml-auto text-warning">{{ t('projectProgressSurplus', diminution) }}</span>
                     </div>
+                    <div v-if="diminution.testCases" class="mt-1 text-xs text-muted tabular-nums">{{ t('projectProgressTestCasesMet', diminution) }}</div>
                     <UTooltip v-if="diminution.uncertain" :text="t('projectProgressUncertainFound', diminution)">
                         <div class="inline-flex items-center gap-1.5 mt-1.5 text-xs leading-none text-muted tabular-nums" :aria-label="t('projectProgressUncertainFound', diminution)">
                             <NoteChip v-bind="UNCERTAIN_CHIP" />
@@ -79,6 +89,7 @@ const annotatedChorales = computed(() => props.chorales.filter((chorale) => prog
             <template v-for="(chorale, index) in annotatedChorales" :key="chorale.choraleId">
                 <ULink :to="choraleRoute(BACH_CHORALES.id, chorale.choraleId)" class="text-default underline decoration-dotted">{{ chorale.number }}</ULink>{{ index < annotatedChorales.length - 1 ? ', ' : '.' }}
             </template>
+            <template v-if="testCaseCount">{{ ` ${t('projectProgressTestCases', { count: testCaseCount })}` }}</template>
             {{ t('projectProgressDoneExplanation') }}
         </p>
         <ULink :to="localePath('/query-comparison')" class="inline-flex items-center gap-1 text-sm text-primary">

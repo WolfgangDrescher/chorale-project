@@ -17,7 +17,9 @@ projectProgressSurplus: "+{surplus} zu viel"
 projectProgressDiminutionDone: fertig
 projectProgressDiminutionInProgress: in Arbeit
 projectProgressComparedWith: "Verglichen mit {count} sicher annotierten Diminutionen in {chorales} Chorälen: Nr."
-projectProgressDoneExplanation: Fertig ist eine Diminution, wenn ihre Queries alle finden und keine weitere.
+projectProgressTestCasesMet: "{testCasesMet} von {testCases} Testfällen erfüllt"
+projectProgressTestCases: "Dazu kommen {count} Testfälle: einzelne Stellen weiterer Choräle, an denen die Queries eine Diminution finden müssen oder nicht finden dürfen."
+projectProgressDoneExplanation: Fertig ist eine Diminution, wenn ihre Queries alle finden, keine weitere und alle Testfälle erfüllen.
 projectProgressUncertainFound: "{uncertain} unsicher annotiert, {uncertainFound} davon gefunden"
 projectProgressUncertainFoundOf: "{uncertainFound} von {uncertain} gefunden"
 projectProgressUncertainLabel: unsicher

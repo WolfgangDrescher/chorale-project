@@ -203,7 +203,7 @@ $(COLLECTION_CHORALES_MARKER): $(COLLECTION_KERN) chorale-webapp/shared/utils/ch
 	node chorale-webapp/scripts/extract-collection-chorales.mjs --only-changed
 	@touch $@
 
-$(DIMINUTION_PROGRESS): kern/.generated annotations/bach-diminutions.json chorale-search/queries/diminutions.json $(CHORALE_SEARCH) chorale-webapp/scripts/diminution-progress.mjs
+$(DIMINUTION_PROGRESS): kern/.generated annotations/bach-diminutions.json annotations/bach-diminution-test-cases.json chorale-search/queries/diminutions.json $(CHORALE_SEARCH) chorale-webapp/scripts/diminution-progress.mjs
 	node chorale-webapp/scripts/diminution-progress.mjs
 
 analyses: $(ANALYSIS_MARKERS)
