@@ -76,7 +76,8 @@ const expectations = [
         :dismissible="false"
         :title="$t('diminutionTestCases')"
         :description="$t('diminutionTestCasesDescription')"
-        :ui="{ content: 'w-full max-w-md select-text!', container: 'min-w-0', header: 'shrink-0' }"
+        :portal="false"
+        :ui="{ content: 'z-50 w-full max-w-md select-text!', container: 'min-w-0', header: 'shrink-0' }"
     >
         <template #actions>
             <UTooltip :text="testCases.error ?? undefined" :disabled="testCases.status !== 'failed'">
