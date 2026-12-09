@@ -1,3 +1,4 @@
+import { refAutoReset } from '@vueuse/core';
 import annotations from '~~/../annotations/bach-diminutions.json';
 import queries from '~~/../chorale-search/queries/diminutions.json';
 
@@ -82,8 +83,9 @@ export function useExpectedDiminutions(diminutionId) {
 
 // The notes of the diminutions of a chorale as the queries find them, searched once the first of them is
 // shown, or, with `source` "annotated", as annotated by hand. While `annotating`, they are annotated as
-// useDiminutionAnnotator does.
-export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', annotating = false } = {}) {
+// useDiminutionAnnotator does. While `testCasesOpen`, the shown ones are there as annotations by
+// diminution and the notes of `highlightedPassage`, a voice and its positions, stand out.
+export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', annotating = false, testCasesOpen = false, highlightedPassage = null } = {}) {
     const results = ref(null);
 
     async function fetchResults() {
@@ -107,9 +109,16 @@ export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', a
     });
 
     const annotator = useDiminutionAnnotator(choraleId, {
-        needed: () => toValue(source) === 'annotated' || toValue(annotating),
+        needed: () => toValue(source) === 'annotated' || toValue(annotating) || toValue(testCasesOpen),
         active: annotating,
-        saves: import.meta.dev,
+        saves: computed(() => import.meta.dev && !toValue(testCasesOpen)),
+    });
+
+    // Beside the test cases a click only makes a candidate: it is not saved and gone once they close.
+    let occurrencesBeforeTestCases = null;
+    watch(() => toValue(testCasesOpen), (open) => {
+        if (open) occurrencesBeforeTestCases = annotator.occurrences;
+        else annotator.occurrences = occurrencesBeforeTestCases;
     });
 
     const showsAnnotated = computed(() => toValue(source) === 'annotated' || toValue(annotating));
@@ -133,6 +142,18 @@ export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', a
     }));
 
     const shown = computed(() => legend.value.filter((diminution) => diminution.shown));
+
+    const shownAnnotations = computed(() => {
+        if (!toValue(testCasesOpen)) return [];
+        const annotations = annotator.occurrencesToAnnotations(occurrences.value);
+        return shown.value.map(({ id }) => ({ id, annotations: annotations[id] ?? [] })).filter((diminution) => diminution.annotations.length);
+    });
+
+    // Highlighting a passage flashes it, a later redraw of the score does not.
+    const flashing = refAutoReset(false, 600);
+    watch(() => toValue(highlightedPassage), (passage) => {
+        flashing.value = Boolean(passage);
+    }, { flush: 'sync' });
 
     // A note of several diminutions is a circle divided between their colors, with a question mark on the edge of
     // each uncertain share. An uncertain suspension has its question mark at its dissonance.
@@ -158,10 +179,13 @@ export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', a
             .map(({ voice, positionLines }) => `L${positionLines.$suspension}F${voice}`);
         // The notes clicked for a suspension that is not complete yet.
         const pending = annotator.pending.map(({ voice, line }) => `L${line}F${voice}`);
+        const { voice: highlightedVoice, positions: highlightedPositions = [] } = (annotator.occurrences && toValue(highlightedPassage)) || {};
+        const highlightedNotes = highlightedPositions.map((position) => `L${annotator.positionToLine(position)}F${VOICES.indexOf(highlightedVoice) + 1}`);
         return [
             ...groups.values(),
             { color: 'transparent', chips: [{ icon: 'lucide:question-mark', color: opaque(highlightColorsByName.blue), angle: 45 }], items: uncertainDissonances },
             { color: highlightColorsByName.blue, borderColor: 'rgb(59 130 246)', items: pending },
+            { color: 'transparent', borderColor: 'rgb(23 23 23)', focus: flashing.value, items: highlightedNotes },
         ].filter(({ items }) => items.length);
     });
 
@@ -184,5 +208,5 @@ export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', a
         annotator.replace(found.value);
     }
 
-    return { notes, sections, legend, annotator, annotateFound };
+    return { notes, sections, legend, shownAnnotations, annotator, annotateFound };
 }

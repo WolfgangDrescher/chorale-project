@@ -268,6 +268,21 @@ annotateFoundDiminutionsConfirmation: Alle Annotationen durch die berechneten er
 annotateFoundDiminutionsAction: Ersetzen
 clearDiminutionAnnotationsConfirmation: Alle Annotationen löschen?
 clearDiminutionAnnotationsAction: Löschen
+voice:
+    soprano: Sopran
+    alto: Alt
+    tenor: Tenor
+    bass: Bass
+diminutionTestCases: Testfälle der Queries
+diminutionTestCasesDescription: Einzelne Stellen, an denen die Queries eine Diminution finden müssen oder nicht finden dürfen.
+diminutionTestCasesEmpty: Dieser Choral hat noch keine Testfälle.
+choraleDiminutionTestCases: Testfälle dieses Chorals
+diminutionTestCaseCandidates: Kandidaten
+diminutionTestCaseCandidatesHint: Angezeigte Stellen, die noch kein Testfall sind.
+diminutionTestCaseExpected: erwartet
+diminutionTestCaseNotExpected: nicht erwartet
+diminutionTestCaseComment: Kommentar
+diminutionTestCasesClose: Testfälle schliessen
 annotateDiminutionsHint: "Ein Klick auf einen Farbkreis zeigt die Diminution an und wählt sie zum Annotieren, ein zweiter Klick oder Escape hebt die Wahl auf: Dann springt ein Klick auf eine Note nur dorthin. Ein Klick auf eine Note nimmt sie auf oder heraus, ein {alt}-Klick nimmt sie mit Fragezeichen als unsicher auf oder wechselt zwischen sicher und unsicher. Ein Vorhalt entsteht aus drei Klicks in einer Stimme: Vorbereitung, Dissonanz, Auflösung; ein {alt}-Klick als dritter legt ihn unsicher an, Escape verwirft einen angefangenen. Hat eine gehaltene Dissonanz keinen eigenen Notenkopf, dort klicken, wo er stünde: auf ihrer Tonhöhe, wo eine andere Stimme mit ihr einsetzt."
 diminution:
     consonantLeap: Sprung oder Schritt in einen konsonanten Akkordbestandteil

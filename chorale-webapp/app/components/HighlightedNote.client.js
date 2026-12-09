@@ -8,6 +8,8 @@ export default defineComponent({
         noteId: String,
         color: String,
         borderColor: String,
+        // Scrolled into view and flashed once.
+        focus: Boolean,
         // Chips with an icon or a text on the edge of the circle, each { icon, text, color, angle }, the angle in
         // degrees clockwise from the top.
         chips: { type: Array, default: () => [] },
@@ -70,7 +72,15 @@ export default defineComponent({
             },
         });
 
+        const marker = ref(null);
+        onMounted(() => {
+            if (!props.focus) return;
+            marker.value.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+            marker.value.animate([{ scale: 2.5, opacity: 0.2 }, { scale: 1, opacity: 1 }], { duration: 500, easing: 'ease-out' });
+        });
+
         return () => h('div', {
+            ref: marker,
             style: position,
             class: [
                 // props.color,

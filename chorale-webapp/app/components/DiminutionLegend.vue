@@ -17,6 +17,7 @@ const emit = defineEmits(['toggle', 'annotateFound']);
 // "found" or "annotated".
 const source = defineModel('source', { type: String, default: 'found' });
 const annotating = defineModel('annotating', { type: Boolean, default: false });
+const testCasesOpen = defineModel('testCasesOpen', { type: Boolean, default: false });
 
 const { t } = useI18n();
 const { macOS } = useKbd();
@@ -102,6 +103,15 @@ const annotateIcon = computed(() => ({
                     size="xs"
                     @update:model-value="source = $event"
                 />
+                <UButton
+                    size="xs"
+                    color="neutral"
+                    :variant="testCasesOpen ? 'soft' : 'ghost'"
+                    icon="lucide:flask-conical"
+                    :label="$t('diminutionTestCases')"
+                    :aria-pressed="testCasesOpen"
+                    @click="testCasesOpen = !testCasesOpen"
+                />
                 <UTooltip :text="annotator.error ?? undefined" :disabled="!annotating || annotator.status !== 'failed'">
                     <UButton
                         size="xs"
@@ -114,7 +124,7 @@ const annotateIcon = computed(() => ({
                         @click="annotating = !annotating"
                     />
                 </UTooltip>
-                <template v-if="annotating">
+                <template v-if="annotating && !testCasesOpen">
                     <UTooltip :text="$t('downloadModulations')">
                         <UButton size="xs" color="neutral" variant="ghost" icon="lucide:download" :aria-label="$t('downloadModulations')" @click="annotator.download()" />
                     </UTooltip>

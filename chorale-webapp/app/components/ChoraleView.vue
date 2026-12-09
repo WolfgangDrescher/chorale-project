@@ -41,13 +41,18 @@ useChoraleKeyboardShortcuts({ prevRoute: () => props.prevRoute, nextRoute: () =>
 // The diminutions as the queries find them or as annotated by hand, and annotated with clicks on the notes.
 const diminutionSource = ref('found');
 const annotatingDiminutions = ref(false);
+const diminutionTestCasesOpen = ref(false);
+const highlightedPassage = ref(null);
 const {
     notes: diminutionNotes,
     sections: diminutionSections,
     legend: diminutionLegend,
+    shownAnnotations: shownDiminutionAnnotations,
     annotator: diminutionAnnotator,
     annotateFound: annotateFoundDiminutions,
-} = useDiminutionAnalysis(chorale.value.choraleId, () => (scoreOptions.showDiminutions ? scoreOptions.diminutions : []), { source: diminutionSource, annotating: annotatingDiminutions });
+} = useDiminutionAnalysis(chorale.value.choraleId, () => (scoreOptions.showDiminutions ? scoreOptions.diminutions : []), { source: diminutionSource, annotating: annotatingDiminutions, testCasesOpen: diminutionTestCasesOpen, highlightedPassage });
+// Only the development server can write the test cases of the queries.
+const diminutionTestCases = useDiminutionTestCases(chorale.value.choraleId);
 const hasAnnotatedDiminutions = computed(() => chorale.value.choraleId in DIMINUTION_ANNOTATIONS);
 
 // Without a chosen, shown diminution a click only goes to its note.
@@ -64,6 +69,7 @@ watch(() => player.isPlaying, (playing) => {
 
 function annotateDiminution({ line, voice, held, altKey }) {
     if (!clicksAnnotate.value) return;
+    highlightedPassage.value = null;
     diminutionAnnotator.click({ line: line - lineShiftOf(scoreOptions.humdrumFilters), voice, held, uncertain: altKey });
 }
 
@@ -89,12 +95,14 @@ const verovioOptions = computed(() => ({ ...scoreOptions.verovioOptions, ...CHOR
             v-if="scoreOptions.showDiminutions || annotatingDiminutions"
             v-model:source="diminutionSource"
             v-model:annotating="annotatingDiminutions"
+            v-model:test-cases-open="diminutionTestCasesOpen"
             :legend="diminutionLegend"
             :annotator="diminutionAnnotator"
             :annotated="hasAnnotatedDiminutions"
             @toggle="scoreOptions.toggleDiminution"
             @annotate-found="annotateFoundDiminutions"
         />
+        <DiminutionTestCases v-model:open="diminutionTestCasesOpen" v-model:highlighted-passage="highlightedPassage" :shown-annotations="shownDiminutionAnnotations" :test-cases="diminutionTestCases" />
 
         <PlayableHighlightedScore
             :player="player"

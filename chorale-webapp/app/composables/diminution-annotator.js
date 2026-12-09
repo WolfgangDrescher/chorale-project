@@ -20,7 +20,9 @@ function occurrenceToAnnotation({ voice, positionLines, uncertain }, lineToPosit
     if (Object.keys(positionLines).length === 1) {
         return [lineToPosition(Object.values(positionLines)[0]), voiceName, ...(uncertain ? ['?'] : [])];
     }
-    const positionsByRole = Object.fromEntries(Object.entries(positionLines).map(([name, line]) => [name.slice(1), lineToPosition(line)]));
+    // In the order of the score, however the occurrence names its notes.
+    const rolesInScoreOrder = Object.entries(positionLines).sort(([, a], [, b]) => a - b);
+    const positionsByRole = Object.fromEntries(rolesInScoreOrder.map(([name, line]) => [name.slice(1), lineToPosition(line)]));
     return { voice: voiceName, ...positionsByRole, ...(uncertain && { uncertain: true }) };
 }
 
@@ -51,6 +53,8 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
         error: null,
         saves,
         json: computed(() => formatDiminutionAnnotations({ [choraleId]: annotations.value })),
+        occurrencesToAnnotations,
+        positionToLine: (position) => lines?.get(position),
         issueUrl: computed(() => `${REPOSITORY_URL}/issues/new?${new URLSearchParams({ title: `Diminutions of ${choraleId}`, body: `\`\`\`json\n${annotator.json}\`\`\`` })}`),
         click,
         replace,
@@ -91,11 +95,16 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
         else annotator.current = null;
     });
 
-    // The annotations of the chorale as the file holds them, in the order of the score.
-    const annotations = computed(() => Object.fromEntries(Object.entries(annotator.occurrences ?? {}).map(([id, occurrences]) => [
-        id,
-        [...occurrences].sort((a, b) => firstLine(a) - firstLine(b) || a.voice - b.voice).map((occurrence) => occurrenceToAnnotation(occurrence, (line) => positions.get(line))),
-    ])));
+    // Occurrences by diminution as the file holds annotations, in the order of the score. Empty until loaded.
+    function occurrencesToAnnotations(occurrencesById) {
+        if (!annotator.occurrences) return {};
+        return Object.fromEntries(Object.entries(occurrencesById).map(([id, occurrences]) => [
+            id,
+            [...occurrences].sort((a, b) => firstLine(a) - firstLine(b) || a.voice - b.voice).map((occurrence) => occurrenceToAnnotation(occurrence, (line) => positions.get(line))),
+        ]));
+    }
+
+    const annotations = computed(() => occurrencesToAnnotations(annotator.occurrences ?? {}));
 
     function setOccurrences(id, occurrences) {
         annotator.occurrences = { ...annotator.occurrences, [id]: occurrences };
