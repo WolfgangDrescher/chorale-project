@@ -1,6 +1,6 @@
 <script setup>
 // The diminutions of the analysis layer of a chorale, as returned by the legend of
-// useDiminutionAnalysis: color, name and number of figures, the uncertain ones apart, each shown or hidden
+// useDiminutionAnalysis: color, name and number of occurrences, the uncertain ones apart, each shown or hidden
 // with its checkbox.
 // With an annotator, they can be shown as annotated by hand instead and annotated. The controls have a
 // width of their own, so annotating does not change where the labels break.

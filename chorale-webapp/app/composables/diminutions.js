@@ -2,7 +2,7 @@ import annotations from '~~/../annotations/bach-diminutions.json';
 import queries from '~~/../chorale-search/queries/diminutions.json';
 
 // The diminutions of the analysis layer. Every position their queries name ("as": "$note") is a
-// note marked in the color of the diminution; the tests of chorale-search check the queries. Of a figure
+// note marked in the color of the diminution; the tests of chorale-search check the queries. Of an occurrence
 // only the note at `judgedPosition` is compared with the expectation.
 export const DIMINUTIONS = [
     { id: 'consonantLeap', color: 'green' },
@@ -15,8 +15,8 @@ export const DIMINUTIONS = [
 ].map((diminution) => ({ ...diminution, queries: queries[diminution.id] }));
 
 // By chorale and diminution, what is annotated by hand: notes as "measure/beat" and voice where they are attacked, or
-// figures as their voice and where each of their notes sounds by its role. Uncertain with a "?" after the voice of a
-// note, with "uncertain": true in a figure.
+// occurrences as their voice and where each of their notes sounds by its role. Uncertain with a "?" after the voice of a
+// note, with "uncertain": true in an occurrence.
 export const DIMINUTION_ANNOTATIONS = annotations;
 
 // The question mark of a note annotated as uncertain, where no diminution gives it a color.
@@ -42,26 +42,26 @@ if (import.meta.hot) {
 
 const VOICES = ['bass', 'tenor', 'alto', 'soprano'];
 
-// The notes annotated for a diminution, by chorale, each as its voice, line, the lines of its figure and whether
+// The notes annotated for a diminution, by chorale, each as its voice, line, the lines of its occurrence and whether
 // it is uncertain, which it is only where every annotation of it is. Empty until loaded.
 export function useExpectedDiminutions(diminutionId) {
     const chorales = shallowRef(new Map());
 
-    async function loadChorale(choraleId, annotationsOfDiminution, judgedPosition) {
+    async function loadChorale(choraleId, diminutionAnnotations, judgedPosition) {
         const { positions } = await $fetch(`/positions/bach-370-chorales/${choraleId}.json`);
         // The first line of a position, as the tests of chorale-search read it.
         const lines = Object.fromEntries(Object.entries(positions).reverse().map(([line, position]) => [position, Number(line)]));
-        const lineOf = (position) => lines[position];
-        const notes = annotationsOfDiminution.flatMap((annotation) => {
+        const positionToLine = (position) => lines[position];
+        const notes = diminutionAnnotations.flatMap((annotation) => {
             if (Array.isArray(annotation)) return [{ position: annotation[0], voiceName: annotation[1], uncertain: annotation[2] === '?' }];
             const { voice, uncertain = false, ...positionsByRole } = annotation;
             if (!judgedPosition) return Object.values(positionsByRole).map((position) => ({ position, voiceName: voice, uncertain }));
-            const figureLines = Object.values(positionsByRole).map(lineOf).sort((x, y) => x - y);
-            return [{ position: positionsByRole[judgedPosition.slice(1)], voiceName: voice, uncertain, lines: figureLines }];
+            const occurrenceLines = Object.values(positionsByRole).map(positionToLine).sort((x, y) => x - y);
+            return [{ position: positionsByRole[judgedPosition.slice(1)], voiceName: voice, uncertain, lines: occurrenceLines }];
         });
         const byKey = new Map();
-        for (const { position, voiceName, uncertain, lines: figureLines = [lineOf(position)] } of notes) {
-            const note = { voice: VOICES.indexOf(voiceName) + 1, line: lineOf(position), lines: figureLines, uncertain };
+        for (const { position, voiceName, uncertain, lines: occurrenceLines = [positionToLine(position)] } of notes) {
+            const note = { voice: VOICES.indexOf(voiceName) + 1, line: positionToLine(position), lines: occurrenceLines, uncertain };
             const key = `${note.voice}:${note.line}`;
             byKey.set(key, { ...note, uncertain: uncertain && (byKey.get(key)?.uncertain ?? true) });
         }
@@ -96,14 +96,14 @@ export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', a
         if (shown && !results.value) fetchResults();
     }, { immediate: true });
 
-    // Each diminution as its figures, each the voice and the lines of its named positions, once however many
+    // Each diminution as its occurrences, each the voice and the lines of its named positions, once however many
     // queries find it.
     const found = computed(() => {
         const byKey = Object.fromEntries(DIMINUTIONS.map(({ id }) => [id, new Map()]));
         for (const { queryId, voice, positionLines = {} } of results.value ?? []) {
             byKey[queryId].set(`${voice}:${JSON.stringify(positionLines)}`, { voice, positionLines });
         }
-        return Object.fromEntries(Object.entries(byKey).map(([id, figuresByKey]) => [id, [...figuresByKey.values()]]));
+        return Object.fromEntries(Object.entries(byKey).map(([id, occurrencesByKey]) => [id, [...occurrencesByKey.values()]]));
     });
 
     const annotator = useDiminutionAnnotator(choraleId, {
@@ -113,21 +113,21 @@ export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', a
     });
 
     const showsAnnotated = computed(() => toValue(source) === 'annotated' || toValue(annotating));
-    const figures = computed(() => (showsAnnotated.value ? annotator.figures ?? {} : found.value));
+    const occurrences = computed(() => (showsAnnotated.value ? annotator.occurrences ?? {} : found.value));
 
-    // The notes of the figures of each diminution, by id, e.g. "L52F3", and whether they are uncertain.
+    // The notes of the occurrences of each diminution, by id, e.g. "L52F3", and whether they are uncertain.
     const notesById = computed(() => Object.fromEntries(DIMINUTIONS.map(({ id }) => [
         id,
-        (figures.value[id] ?? []).flatMap(({ voice, positionLines, uncertain = false }) => Object.values(positionLines).map((line) => ({ noteId: `L${line}F${voice}`, uncertain }))),
+        (occurrences.value[id] ?? []).flatMap(({ voice, positionLines, uncertain = false }) => Object.values(positionLines).map((line) => ({ noteId: `L${line}F${voice}`, uncertain }))),
     ])));
 
     const legend = computed(() => DIMINUTIONS.map((diminution) => {
-        const figuresOfDiminution = figures.value[diminution.id] ?? [];
-        const uncertainCount = figuresOfDiminution.filter(({ uncertain }) => uncertain).length;
+        const diminutionOccurrences = occurrences.value[diminution.id] ?? [];
+        const uncertainCount = diminutionOccurrences.filter(({ uncertain }) => uncertain).length;
         return {
             ...diminution,
             shown: toValue(shownIds).includes(diminution.id),
-            count: figuresOfDiminution.length - uncertainCount,
+            count: diminutionOccurrences.length - uncertainCount,
             uncertainCount,
         };
     }));
@@ -153,7 +153,7 @@ export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', a
             groups.set(key, { ...group, items: [...group.items, noteId] });
         }
         const suspensionShown = shown.value.some(({ id }) => id === 'suspension');
-        const uncertainDissonances = (suspensionShown ? figures.value.suspension ?? [] : [])
+        const uncertainDissonances = (suspensionShown ? occurrences.value.suspension ?? [] : [])
             .filter(({ uncertain }) => uncertain)
             .map(({ voice, positionLines }) => `L${positionLines.$suspension}F${voice}`);
         // The notes clicked for a suspension that is not complete yet.
@@ -169,7 +169,7 @@ export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', a
     // Held without a tie, the dissonance is the note of the preparation.
     const sections = computed(() => {
         if (!shown.value.some(({ id }) => id === 'suspension')) return [];
-        const items = (figures.value.suspension ?? []).map(({ voice, positionLines: { $preparation, $suspension, $resolution } }) => ({
+        const items = (occurrences.value.suspension ?? []).map(({ voice, positionLines: { $preparation, $suspension, $resolution } }) => ({
             voice,
             startLine: $preparation,
             endLine: $resolution,
@@ -178,7 +178,7 @@ export function useDiminutionAnalysis(choraleId, shownIds, { source = 'found', a
         return [{ color: highlightColorsByName.blue, noteheads: true, items }];
     });
 
-    // The figures the queries find in place of all annotations.
+    // The occurrences the queries find in place of all annotations.
     async function annotateFound() {
         if (!results.value) await fetchResults();
         annotator.replace(found.value);

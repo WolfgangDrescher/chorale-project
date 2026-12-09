@@ -2,36 +2,36 @@ import { onKeyStroke, useDebounceFn, useTimeoutFn } from '@vueuse/core';
 
 const VOICES = ['bass', 'tenor', 'alto', 'soprano'];
 
-// A note of the file, ["3/2+1/2", "alto"], or a figure, {"voice": "tenor", "preparation": "3/4", ...}, as the
-// figures of the queries are: a voice and the lines of the named positions. Uncertain as ["3/2+1/2", "alto", "?"]
+// A note of the file, ["3/2+1/2", "alto"], or an occurrence, {"voice": "tenor", "preparation": "3/4", ...}, as the
+// occurrences of the queries are: a voice and the lines of the named positions. Uncertain as ["3/2+1/2", "alto", "?"]
 // or with "uncertain": true.
-function figureOfAnnotation(annotation, lineOf) {
+function annotationToOccurrence(annotation, positionToLine) {
     if (Array.isArray(annotation)) {
         const [position, voiceName, uncertain] = annotation;
-        return { voice: VOICES.indexOf(voiceName) + 1, positionLines: { $note: lineOf(position) }, uncertain: uncertain === '?' };
+        return { voice: VOICES.indexOf(voiceName) + 1, positionLines: { $note: positionToLine(position) }, uncertain: uncertain === '?' };
     }
     const { voice, uncertain = false, ...positionsByRole } = annotation;
-    const positionLines = Object.fromEntries(Object.entries(positionsByRole).map(([role, position]) => [`$${role}`, lineOf(position)]));
+    const positionLines = Object.fromEntries(Object.entries(positionsByRole).map(([role, position]) => [`$${role}`, positionToLine(position)]));
     return { voice: VOICES.indexOf(voice) + 1, positionLines, uncertain };
 }
 
-function annotationOfFigure({ voice, positionLines, uncertain }, positionOf) {
+function occurrenceToAnnotation({ voice, positionLines, uncertain }, lineToPosition) {
     const voiceName = VOICES[voice - 1];
     if (Object.keys(positionLines).length === 1) {
-        return [positionOf(Object.values(positionLines)[0]), voiceName, ...(uncertain ? ['?'] : [])];
+        return [lineToPosition(Object.values(positionLines)[0]), voiceName, ...(uncertain ? ['?'] : [])];
     }
-    const positionsByRole = Object.fromEntries(Object.entries(positionLines).map(([name, line]) => [name.slice(1), positionOf(line)]));
+    const positionsByRole = Object.fromEntries(Object.entries(positionLines).map(([name, line]) => [name.slice(1), lineToPosition(line)]));
     return { voice: voiceName, ...positionsByRole, ...(uncertain && { uncertain: true }) };
 }
 
-const linesOf = ({ positionLines }) => Object.values(positionLines);
-const firstLine = (figure) => Math.min(...linesOf(figure));
-// The figure a click on a note takes away or makes (un)certain: one of its notes, or of a suspension its
+const occurrenceLines = ({ positionLines }) => Object.values(positionLines);
+const firstLine = (occurrence) => Math.min(...occurrenceLines(occurrence));
+// The occurrence a click on a note takes away or makes (un)certain: one of its notes, or of a suspension its
 // dissonance, as in a chain of suspensions a resolution is the preparation of the next.
-const isClickedBy = (figure, voice, line) => figure.voice === voice
-    && ('$suspension' in figure.positionLines ? figure.positionLines.$suspension === line : linesOf(figure).includes(line));
+const isClickedBy = (occurrence, voice, line) => occurrence.voice === voice
+    && ('$suspension' in occurrence.positionLines ? occurrence.positionLines.$suspension === line : occurrenceLines(occurrence).includes(line));
 
-// The diminutions annotated by hand in a chorale, as figures by diminution, loaded once `needed`, and, while
+// The diminutions annotated by hand in a chorale, as occurrences by diminution, loaded once `needed`, and, while
 // `active`, annotated with clicks on its notes: a click adds a note to `current` or takes it away, an
 // `uncertain` one (Alt) adds it as uncertain or switches between certain and uncertain. A suspension is made of
 // three clicks in one voice, its preparation, dissonance and resolution, and clicked on its dissonance after
@@ -41,7 +41,7 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
     const annotator = reactive({
         active,
         // Null until loaded.
-        figures: null,
+        occurrences: null,
         // Null while a click only goes to its note.
         current: 'consonantLeap',
         // The notes clicked so far for a suspension, each its voice and line.
@@ -69,14 +69,14 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
             if (!lines.has(position)) lines.set(position, line);
         }
         const annotated = DIMINUTION_ANNOTATIONS[choraleId] ?? {};
-        annotator.figures = Object.fromEntries(DIMINUTIONS.map(({ id }) => [
+        annotator.occurrences = Object.fromEntries(DIMINUTIONS.map(({ id }) => [
             id,
-            (annotated[id] ?? []).map((annotation) => figureOfAnnotation(annotation, (position) => lines.get(position))),
+            (annotated[id] ?? []).map((annotation) => annotationToOccurrence(annotation, (position) => lines.get(position))),
         ]));
         saved.value = JSON.stringify(annotations.value);
     }
 
-    watch(() => toValue(needed) && !annotator.figures, (shouldLoad) => {
+    watch(() => toValue(needed) && !annotator.occurrences, (shouldLoad) => {
         if (shouldLoad && import.meta.client) load();
     }, { immediate: true });
 
@@ -92,23 +92,23 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
     });
 
     // The annotations of the chorale as the file holds them, in the order of the score.
-    const annotations = computed(() => Object.fromEntries(Object.entries(annotator.figures ?? {}).map(([id, figures]) => [
+    const annotations = computed(() => Object.fromEntries(Object.entries(annotator.occurrences ?? {}).map(([id, occurrences]) => [
         id,
-        [...figures].sort((a, b) => firstLine(a) - firstLine(b) || a.voice - b.voice).map((figure) => annotationOfFigure(figure, (line) => positions.get(line))),
+        [...occurrences].sort((a, b) => firstLine(a) - firstLine(b) || a.voice - b.voice).map((occurrence) => occurrenceToAnnotation(occurrence, (line) => positions.get(line))),
     ])));
 
-    function setFigures(id, figures) {
-        annotator.figures = { ...annotator.figures, [id]: figures };
+    function setOccurrences(id, occurrences) {
+        annotator.occurrences = { ...annotator.occurrences, [id]: occurrences };
     }
 
-    // In place of all annotations, the figures by diminution, e.g. as the queries find them. A suspension
-    // stays a figure, of any other diminution every note is one of its own, as the file has them.
-    function replace(figuresById) {
+    // In place of all annotations, the occurrences by diminution, e.g. as the queries find them. A suspension
+    // stays an occurrence, of any other diminution every note is one of its own, as the file has them.
+    function replace(occurrencesById) {
         annotator.pending = [];
-        annotator.figures = Object.fromEntries(DIMINUTIONS.map(({ id }) => {
-            const figures = figuresById[id] ?? [];
-            if (id === 'suspension') return [id, figures];
-            const notes = new Map(figures.flatMap(({ voice, positionLines }) => Object.values(positionLines).map((line) => [`${voice}:${line}`, { voice, positionLines: { $note: line } }])));
+        annotator.occurrences = Object.fromEntries(DIMINUTIONS.map(({ id }) => {
+            const occurrences = occurrencesById[id] ?? [];
+            if (id === 'suspension') return [id, occurrences];
+            const notes = new Map(occurrences.flatMap(({ voice, positionLines }) => Object.values(positionLines).map((line) => [`${voice}:${line}`, { voice, positionLines: { $note: line } }])));
             return [id, [...notes.values()]];
         }));
     }
@@ -120,18 +120,18 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
     // A click on the note `voice` attacks on `line`, or, `held`, holds there: only the dissonance of a
     // suspension can be a held note.
     function click({ voice, line, held = false, uncertain = false }) {
-        if (!annotator.active || !annotator.figures || !positions.has(line)) return;
+        if (!annotator.active || !annotator.occurrences || !positions.has(line)) return;
         const id = annotator.current;
         if (!id || (held && id !== 'suspension')) return;
-        const figures = annotator.figures[id];
-        const clicked = figures.find((figure) => isClickedBy(figure, voice, line));
+        const occurrences = annotator.occurrences[id];
+        const clicked = occurrences.find((occurrence) => isClickedBy(occurrence, voice, line));
         if (clicked) {
             const next = uncertain ? [{ ...clicked, uncertain: !clicked.uncertain }] : [];
-            setFigures(id, figures.flatMap((figure) => (figure === clicked ? next : [figure])));
+            setOccurrences(id, occurrences.flatMap((occurrence) => (occurrence === clicked ? next : [occurrence])));
             return;
         }
         if (id !== 'suspension') {
-            setFigures(id, [...figures, { voice, positionLines: { $note: line }, uncertain }]);
+            setOccurrences(id, [...occurrences, { voice, positionLines: { $note: line }, uncertain }]);
             return;
         }
         const pending = annotator.pending.filter((note) => note.voice === voice);
@@ -142,7 +142,7 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
         annotator.pending = [...pending, { voice, line }].sort((a, b) => a.line - b.line);
         if (annotator.pending.length < 3) return;
         const [preparation, suspension, resolution] = annotator.pending.map((note) => note.line);
-        setFigures(id, [...figures, { voice, positionLines: { $preparation: preparation, $suspension: suspension, $resolution: resolution }, uncertain }]);
+        setOccurrences(id, [...occurrences, { voice, positionLines: { $preparation: preparation, $suspension: suspension, $resolution: resolution }, uncertain }]);
         annotator.pending = [];
     }
 
