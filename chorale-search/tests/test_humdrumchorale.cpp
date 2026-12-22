@@ -327,13 +327,18 @@ TEST_CASE(collect_info_reads_what_the_score_states_about_itself) {
     CHECK_EQ(*info.mode, std::string("major"));
 }
 
-TEST_CASE(collect_info_decodes_the_html_entities_of_a_title_and_reads_a_church_mode) {
+TEST_CASE(collect_info_decodes_the_html_entities_of_a_title) {
     CHECK_EQ(HumdrumChorale(FIXTURE_CHORALE("chor005")).collectInfo().titles.front(),
              std::string("An Wasserfl\xC3\xBC" "ssen Babylon"));
-    choralesearch::ChoraleInfo dorian = HumdrumChorale(FIXTURE_CHORALE("chor008")).collectInfo();
-    CHECK_EQ(*dorian.key, std::string("f"));
-    CHECK_EQ(*dorian.mode, std::string("dorian"));
-    CHECK_EQ(dorian.phraseCount, std::size_t{9});
+}
+
+TEST_CASE(collect_info_reads_a_minor_start_under_a_dorian_cantus_firmus) {
+    choralesearch::ChoraleInfo info = HumdrumChorale(FIXTURE_CHORALE("chor008")).collectInfo();
+    CHECK_EQ(*info.key, std::string("f"));
+    CHECK_EQ(*info.mode, std::string("minor"));
+    REQUIRE(info.cantusFirmus.has_value());
+    CHECK_EQ(info.cantusFirmus->mode, std::string("dorian"));
+    CHECK_EQ(info.phraseCount, std::size_t{9});
 }
 
 TEST_CASE(the_computed_spines_are_added_in_the_order_the_corpus_has_them) {

@@ -429,7 +429,7 @@ TEST_CASE(key_regions_are_grouped_by_the_degree_and_the_mode_of_their_key) {
     });
     REQUIRE(dominant != root.groups.end());
     CHECK_EQ(dominant->label, std::string("V"));
-    CHECK_EQ(dominant->matchCount, std::size_t{4});
+    CHECK_EQ(dominant->matchCount, std::size_t{5});
 }
 
 TEST_CASE(keys_read_by_degree_and_mode_are_labelled_as_roman_numerals_from_one_to_the_next) {

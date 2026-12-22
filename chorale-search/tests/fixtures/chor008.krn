@@ -9,15 +9,18 @@
 *clefF4	*clefGv2	*clefG2	*clefG2	*
 *k[b-e-a-]	*k[b-e-a-]	*k[b-e-a-]	*k[b-e-a-]	*
 *f:dor	*f:dor	*f:dor	*f:dor	*
+*f:	*f:	*f:	*f:	*
 *M4/4	*M4/4	*M4/4	*M4/4	*
 *met(c)	*met(c)	*met(c)	*met(c)	*
 *MM100	*MM100	*MM100	*MM100	*
 !!xywh-#14:137,1276,2756,496
 =1-	=1-	=1-	=1-	=1-
 4F	4A-	4f	4cc	Freu-
+*b-:	*b-:	*b-:	*b-:	*
 4E-	4A	4f	4cc	-et
 4D-	4B-	8fL	4b-	euch,
 .	.	8eJ	.	.
+*f:	*f:	*f:	*f:	*
 4C	4c	4f	4a-	ihr
 =2	=2	=2	=2	=2
 4BB-	4d-	8fL	4.g	Chri-
@@ -29,6 +32,7 @@
 =3	=3	=3	=3	=3
 4F	4.c	4.f	4.a-	freu-
 8E-L	.	.	.	.
+*A-:	*A-:	*A-:	*A-:	*
 8D-J	8B-	8g	8b-	-e
 8CL	4e-	4a-	4cc	sich
 8BB-J	.	.	.	.
@@ -43,6 +47,7 @@
 4D-	4d-	4f	4a-	Gott
 8CL	4d-	4g	4b-	hat
 8BB-J	.	.	.	.
+*f:	*f:	*f:	*f:	*
 4C	4G	4e	4b-	viel
 4D-	8FL	4f	4a-	an
 .	8A-J	.	.	.
@@ -53,6 +58,7 @@
 2FF;	2A-;	2c;	2f;	-than.
 =7	=7	=7	=7	=7
 !!xywh-#15:172,18,2694,463
+*b-:	*b-:	*b-:	*b-:	*
 8FL	8AL	4f	4cc	Freu-
 8G	8B-J	.	.	.
 8A	8cL	4f	4cc	-et
@@ -62,6 +68,7 @@
 8D-	4B-	4f	4dd-	mit
 8BB-J	.	.	.	.
 =8	=8	=8	=8	=8
+*A-:	*A-:	*A-:	*A-:	*
 8E-L	4B-	8gL	4b-	gros-
 8F	.	8a-XJ	.	.
 8G	4e-	8b-L	4b-	-sem
@@ -69,10 +76,12 @@
 4A-	4e-	4a-	4cc	Schal-
 4A-;	4e-;	4a-;	4cc;	-le,
 =9	=9	=9	=9	=9
+*D-:	*D-:	*D-:	*D-:	*
 8D-L	4d-	4f	4a-	dass
 8E-	.	.	.	.
 8F	4d-	4f	4a-	er
 8D-J	.	.	.	.
+*b-:	*b-:	*b-:	*b-:	*
 8BB-L	4f	4b-	4dd-	uns
 8C	.	.	.	.
 8D-	4f	4b-	4dd-	aus
@@ -84,6 +93,7 @@
 .	8e-J	.	.	.
 2BB-;	2d-;	2f;	2b-;	Macht
 =11	=11	=11	=11	=11
+*f:	*f:	*f:	*f:	*
 4B-	4c	4e	4g	durch
 4A-	4c	4f	4a-X	sein
 4G	4B-	8fL	4b-	Ster-
@@ -99,6 +109,7 @@
 8GG	.	.	.	.
 8AA-	4c	4a-	4ff	-de,
 8BB-J	.	.	.	.
+*c:	*c:	*c:	*c:	*
 8CL	4c	4g	4ee-X	Freu-
 8D	.	.	.	.
 8E-	4c	4g	4ee-	-de
@@ -112,11 +123,13 @@
 4C	4c	4e	4cc	Freu-
 4C;	4G;	4e;	4cc;	-de!
 =15	=15	=15	=15	=15
+*b-:	*b-:	*b-:	*b-:	*
 8FL	4A	4f	4cc	Chri-
 8E-	.	.	.	.
 8D-	4A	4f	4cc	-stus
 8CJ	.	.	.	.
 4BB-	4B-	8fL	4dd-	weh-
+*A-:	*A-:	*A-:	*A-:	*
 .	.	8gJ	.	.
 8CL	4E-	4a-	4cc	-ret
 8D-J	.	.	.	.
@@ -128,6 +141,7 @@
 4AA-	4c	4e-	4a-	Lei-
 4AA-;	4c;	4e-;	4a-;	-de.
 =17	=17	=17	=17	=17
+*D-:	*D-:	*D-:	*D-:	*
 8D-L	4d-	4f	4a-	Won-
 8E-	.	.	.	.
 8D-	4d-	4f	4a-	-ne,
@@ -137,6 +151,7 @@
 8D-	4f	4b-	4dd-	-ne
 8BB-J	.	.	.	.
 =18	=18	=18	=18	=18
+*E-:	*E-:	*E-:	*E-:	*
 8E-L	4e-	4g	4b-	ü-
 8F	.	.	.	.
 8E-	4e-	4g	4b-	-ber
@@ -146,6 +161,7 @@
 8E-	4g	4cc	4ee-	-ne!
 8CJ	.	.	.	.
 =19	=19	=19	=19	=19
+*f:	*f:	*f:	*f:	*
 8FL	4f	8a-L	4cc	er
 8E	.	8gJ	.	.
 8F	4f	8a-L	4cc	ist

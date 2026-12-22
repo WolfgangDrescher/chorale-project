@@ -117,7 +117,7 @@ TEST_CASE(run_one_driven_by_key_finds_each_region_once_over_all_voices) {
     };
     auto results = search.runOne(chorale, q);
 
-    REQUIRE(results.size() == 3u);
+    REQUIRE(results.size() == 4u);
     CHECK_EQ(results[0].voice, std::size_t{4});
     CHECK_EQ(results[0].startPosition, std::string("30"));
     CHECK_EQ(results[0].linkedSections.size(), std::size_t{4});
@@ -1512,15 +1512,18 @@ TEST_CASE(chorale_filter_key_and_mode_are_those_a_chorale_starts_in) {
     for (const Result& result : search.run(q)) {
         if (found.empty() || found.back() != result.choraleId) found.push_back(result.choraleId);
     }
-    CHECK_EQ(found, (std::vector<std::string>{"chor039"}));
+    CHECK_EQ(found, (std::vector<std::string>{"chor008", "chor039"}));
 
-    q.choraleFilter.startMode = {"dorian"};
+    // chor008 starts in f minor, its cantus firmus is dorian
+    q.choraleFilter = {};
+    q.choraleFilter.cantusFirmusMode = {"dorian"};
     found.clear();
     for (const Result& result : search.run(q)) {
         if (found.empty() || found.back() != result.choraleId) found.push_back(result.choraleId);
     }
     CHECK_EQ(found, (std::vector<std::string>{"chor008"}));
 
+    q.choraleFilter = {};
     q.choraleFilter.startMode = {"dorian", "minor"};
     found.clear();
     for (const Result& result : search.run(q)) {
@@ -1596,7 +1599,7 @@ TEST_CASE(every_query_of_a_combined_run_has_a_chorale_filter_of_its_own) {
     Query one = minor;
     one.id = "one";
     minor.choraleFilter.startMode = {"minor"};
-    dorian.choraleFilter.startMode = {"dorian"};
+    dorian.choraleFilter.cantusFirmusMode = {"dorian"};
     one.choraleFilter.ids = {ChoraleIdRange{.text = "103", .first = 103, .last = 103}};
 
     std::map<std::string, std::vector<std::string>> chorales; // by the id of the query
@@ -1604,7 +1607,7 @@ TEST_CASE(every_query_of_a_combined_run_has_a_chorale_filter_of_its_own) {
         std::vector<std::string>& found = chorales[*result.queryId];
         if (found.empty() || found.back() != result.choraleId) found.push_back(result.choraleId);
     }
-    CHECK_EQ(chorales["minor"], (std::vector<std::string>{"chor039"}));
+    CHECK_EQ(chorales["minor"], (std::vector<std::string>{"chor008", "chor039"}));
     CHECK_EQ(chorales["dorian"], (std::vector<std::string>{"chor008"}));
     CHECK_EQ(chorales["one"], (std::vector<std::string>{"chor103"}));
 }
@@ -1651,7 +1654,7 @@ TEST_CASE(chorale_filter_applies_to_for_each_match_and_to_run_one) {
     search.forEachMatch({minor}, [&](const HumdrumChorale&, const Result& result) {
         if (visited.empty() || visited.back() != result.choraleId) visited.push_back(result.choraleId);
     });
-    CHECK_EQ(visited, (std::vector<std::string>{"chor039"}));
+    CHECK_EQ(visited, (std::vector<std::string>{"chor008", "chor039"}));
 
     HumdrumChorale chorale(FIXTURE_CHORALE("chor029"));
     CHECK(!search.runOne(chorale, q).empty());

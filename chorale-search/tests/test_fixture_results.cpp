@@ -814,7 +814,7 @@ TEST_CASE(kern_cadence_ornamented_by_a_leap_away_and_back) {
 }
 
 TEST_CASE(deg_major_third_onto_a_fermata_in_a_minor_key) {
-    // The Picardy third that ends chor039.
+    // Picardy thirds, as the one that ends chor039.
     Query q{
         .feature = "deg",
         .voices = "all",
@@ -824,8 +824,11 @@ TEST_CASE(deg_major_third_onto_a_fermata_in_a_minor_key) {
     CorpusSearch search(FIXTURES_DIR);
     auto results = search.run(q);
 
-    REQUIRE(results.size() == 1u);
-    CHECK_RESULT(results[0], "chor039", 2, "46", "46");
+    REQUIRE(results.size() == 4u);
+    CHECK_RESULT(results[0], "chor005", 2, "55", "55");
+    CHECK_RESULT(results[1], "chor008", 3, "55", "55");
+    CHECK_RESULT(results[2], "chor008", 3, "79", "79");
+    CHECK_RESULT(results[3], "chor039", 2, "46", "46");
 }
 
 TEST_CASE(kern_soprano_fermata_in_the_major_dominant) {
@@ -838,11 +841,12 @@ TEST_CASE(kern_soprano_fermata_in_the_major_dominant) {
     CorpusSearch search(FIXTURES_DIR);
     auto results = search.run(q);
 
-    REQUIRE(results.size() == 4u);
-    CHECK_RESULT(results[0], "chor006", 4, "23", "23");
-    CHECK_RESULT(results[1], "chor009", 4, "7", "7");
-    CHECK_RESULT(results[2], "chor009", 4, "39", "39");
-    CHECK_RESULT(results[3], "chor029", 4, "7", "7");
+    REQUIRE(results.size() == 5u);
+    CHECK_RESULT(results[0], "chor005", 4, "31", "31");
+    CHECK_RESULT(results[1], "chor006", 4, "23", "23");
+    CHECK_RESULT(results[2], "chor009", 4, "7", "7");
+    CHECK_RESULT(results[3], "chor009", 4, "39", "39");
+    CHECK_RESULT(results[4], "chor029", 4, "7", "7");
 }
 
 TEST_CASE(deg_soprano_2_1_onto_a_fermata_in_a_minor_key_from_every_position) {
@@ -856,10 +860,14 @@ TEST_CASE(deg_soprano_2_1_onto_a_fermata_in_a_minor_key_from_every_position) {
     CorpusSearch search(FIXTURES_DIR);
     auto results = search.run(q);
 
-    REQUIRE(results.size() == 3u);
-    CHECK_RESULT(results[0], "chor009", 4, "22", "23");
-    CHECK_RESULT(results[1], "chor039", 4, "21+1/2", "22");
-    CHECK_RESULT(results[2], "chor039", 4, "45+1/2", "46");
+    REQUIRE(results.size() == 7u);
+    CHECK_RESULT(results[0], "chor005", 4, "46", "47");
+    CHECK_RESULT(results[1], "chor005", 4, "54", "55");
+    CHECK_RESULT(results[2], "chor008", 4, "37", "38");
+    CHECK_RESULT(results[3], "chor008", 4, "45", "46");
+    CHECK_RESULT(results[4], "chor009", 4, "22", "23");
+    CHECK_RESULT(results[5], "chor039", 4, "21+1/2", "22");
+    CHECK_RESULT(results[6], "chor039", 4, "45+1/2", "46");
 }
 
 // The lyrics: chor001, chor029 (two verses each, the second only under the repeat), chor005 and chor009
