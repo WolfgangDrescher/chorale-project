@@ -1,12 +1,14 @@
 #include "test_framework.hpp"
 
 #include <algorithm>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
 
 #include "ChoraleLyrics.hpp"
 #include "HumdrumChorale.hpp"
+#include "LinePositions.hpp"
 
 using choralesearch::ChoraleLyrics;
 using choralesearch::HumdrumChorale;
@@ -45,6 +47,18 @@ std::vector<std::string> syllableTexts(const LyricsVerse& verse) {
 
 std::vector<int> linesOf(const LyricsVerse& verse, std::size_t syllable) {
     return syllablesOf(verse).at(syllable)->lines;
+}
+
+// The line of a position ("measure/beat") of chor001, which a regenerated fixture does not shift.
+int lineAt(const std::string& position) {
+    static const std::map<std::string, int> lines = [] {
+        hum::HumdrumFile infile;
+        infile.read(FIXTURE_CHORALE("chor001"));
+        std::map<std::string, int> lineOfPosition;
+        for (const auto& linePosition : choralesearch::linePositions(infile)) lineOfPosition.emplace(linePosition.position, linePosition.line);
+        return lineOfPosition;
+    }();
+    return lines.at(position);
 }
 
 std::string sungAt(const LyricsVerse& verse, int lineNumber) {
@@ -117,15 +131,15 @@ TEST_CASE(a_syllable_continues_the_word_only_after_a_hyphen_at_the_end_of_the_sy
     REQUIRE(verse.words()[20].syllables.size() == 2u);
     CHECK_EQ(verse.words()[20].syllables[0].normalizedText, std::string("eh"));
     CHECK_EQ(verse.words()[20].syllables[1].normalizedText, std::string("ren"));
-    CHECK_EQ(verse.words()[20].firstLine(), 86);
-    CHECK_EQ(verse.words()[20].lastLine(), 93);
+    CHECK_EQ(verse.words()[20].firstLine(), lineAt("13/1"));
+    CHECK_EQ(verse.words()[20].lastLine(), lineAt("14/1"));
     CHECK_EQ(verse.words()[21].normalizedText, std::string("durch"));
     REQUIRE(verse.words()[21].syllables.size() == 1u);
-    CHECK_EQ(verse.words()[21].firstLine(), 94);
+    CHECK_EQ(verse.words()[21].firstLine(), lineAt("14/3"));
     CHECK_EQ(syllableTexts(verse)[24], std::string("eh"));
     CHECK_EQ(syllableTexts(verse)[25], std::string("ren"));
     CHECK_EQ(syllableTexts(verse)[26], std::string("durch"));
-    CHECK_EQ(verse.syllableAtLine(93)->word->normalizedText, std::string("ehren"));
+    CHECK_EQ(verse.syllableAtLine(lineAt("14/1"))->word->normalizedText, std::string("ehren"));
     // The start of the verse, and a word of four syllables.
     CHECK_EQ(wordTexts(verse)[0], std::string("aus"));
     CHECK_EQ(wordTexts(verse)[1], std::string("meines"));
@@ -161,23 +175,23 @@ TEST_CASE(the_position_of_a_syllable_in_its_word) {
 TEST_CASE(a_syllable_is_sung_over_the_notes_without_a_syllable_that_follow_it) {
     HumdrumChorale chorale(FIXTURE_CHORALE("chor001"));
     const LyricsVerse& verse = *chorale.lyrics().verse(1);
-    CHECK_EQ(linesOf(verse, 0), (std::vector<int>{20}));
+    CHECK_EQ(linesOf(verse, 0), (std::vector<int>{lineAt("0/3")}));
     // "Her-" on the dotted b and the a after it, "Grun-" over three notes up to the "-de" with the fermata.
-    CHECK_EQ(linesOf(verse, 3), (std::vector<int>{27, 29}));
-    CHECK_EQ(linesOf(verse, 5), (std::vector<int>{32, 35, 36}));
+    CHECK_EQ(linesOf(verse, 3), (std::vector<int>{lineAt("2/1"), lineAt("2/2+1/2")}));
+    CHECK_EQ(linesOf(verse, 5), (std::vector<int>{lineAt("3/1"), lineAt("3/2+1/2"), lineAt("3/3")}));
     CHECK_EQ(syllablesOf(verse)[5]->start, hum::HumNum(7));
     CHECK_EQ(syllablesOf(verse)[5]->end, hum::HumNum(10));
-    CHECK_EQ(linesOf(verse, 6), (std::vector<int>{38}));
+    CHECK_EQ(linesOf(verse, 6), (std::vector<int>{lineAt("4/1")}));
     CHECK_EQ(syllablesOf(verse)[6]->end, hum::HumNum(12));
     // The word "Grunde" spans both.
-    CHECK_EQ(verse.words()[3].firstLine(), 32);
-    CHECK_EQ(verse.words()[3].lastLine(), 38);
+    CHECK_EQ(verse.words()[3].firstLine(), lineAt("3/1"));
+    CHECK_EQ(verse.words()[3].lastLine(), lineAt("4/1"));
     CHECK_EQ(verse.words()[3].start(), hum::HumNum(7));
     CHECK_EQ(verse.words()[3].end(), hum::HumNum(12));
     // The second verse has the same notes under other syllables.
     const LyricsVerse& second = *chorale.lyrics().verse(2);
     CHECK_EQ(syllableTexts(second)[5], std::string("stun"));
-    CHECK_EQ(linesOf(second, 5), (std::vector<int>{32, 35, 36}));
+    CHECK_EQ(linesOf(second, 5), (std::vector<int>{lineAt("3/1"), lineAt("3/2+1/2"), lineAt("3/3")}));
 }
 
 TEST_CASE(a_melisma_stops_at_a_fermata_and_the_verse_ends_where_its_text_does) {
@@ -186,14 +200,14 @@ TEST_CASE(a_melisma_stops_at_a_fermata_and_the_verse_ends_where_its_text_does) {
     const LyricsVerse& second = *chorale.lyrics().verse(2);
     REQUIRE(syllablesOf(second).size() == 13u);
     CHECK_EQ(syllableTexts(second)[12], std::string("lang"));
-    CHECK_EQ(linesOf(second, 12), (std::vector<int>{50}));
-    CHECK(!second.syllableAtLine(54));
-    CHECK(!second.syllableAtLine(128));
+    CHECK_EQ(linesOf(second, 12), (std::vector<int>{lineAt("7/1")}));
+    CHECK(!second.syllableAtLine(lineAt("7/3")));
+    CHECK(!second.syllableAtLine(lineAt("21/1")));
     // Verse 1 goes on: "o" on the note after the fermata, "Gott" over two.
     const LyricsVerse& first = *chorale.lyrics().verse(1);
-    CHECK_EQ(linesOf(first, 12), (std::vector<int>{50}));
-    CHECK_EQ(linesOf(first, 13), (std::vector<int>{54}));
-    CHECK_EQ(linesOf(first, 14), (std::vector<int>{56, 58}));
+    CHECK_EQ(linesOf(first, 12), (std::vector<int>{lineAt("7/1")}));
+    CHECK_EQ(linesOf(first, 13), (std::vector<int>{lineAt("7/3")}));
+    CHECK_EQ(linesOf(first, 14), (std::vector<int>{lineAt("8/1"), lineAt("8/2")}));
 }
 
 TEST_CASE(a_tied_note_is_sung_once_and_a_rest_stops_a_melisma) {
@@ -224,20 +238,20 @@ TEST_CASE(a_tied_note_is_sung_once_and_a_rest_stops_a_melisma) {
 TEST_CASE(the_syllable_sounding_on_a_line_lasts_until_its_last_note_is_over) {
     HumdrumChorale chorale(FIXTURE_CHORALE("chor001"));
     const LyricsVerse& verse = *chorale.lyrics().verse(1);
-    CHECK_EQ(sungAt(verse, 20), std::string("aus"));
-    CHECK_EQ(verse.syllableAtLine(20)->word->normalizedText, std::string("aus"));
+    CHECK_EQ(sungAt(verse, lineAt("0/3")), std::string("aus"));
+    CHECK_EQ(verse.syllableAtLine(lineAt("0/3"))->word->normalizedText, std::string("aus"));
     // "Grun-" while the alto and the tenor move under its dotted g, and on its own later notes.
-    for (int line : {32, 33, 34, 35, 36}) {
+    for (int line : {lineAt("3/1"), lineAt("3/1+1/2"), lineAt("3/2"), lineAt("3/2+1/2"), lineAt("3/3")}) {
         CHECK_EQ(sungAt(verse, line), std::string("grun"));
         CHECK_EQ(verse.syllableAtLine(line)->word->normalizedText, std::string("grunde"));
     }
-    CHECK_EQ(sungAt(verse, 38), std::string("de"));
+    CHECK_EQ(sungAt(verse, lineAt("4/1")), std::string("de"));
     // "ich" on a half note while the bass moves.
-    CHECK_EQ(sungAt(verse, 41), std::string("ich"));
-    CHECK_EQ(sungAt(verse, 42), std::string("ich"));
-    CHECK_EQ(sungAt(verse, 43), std::string("dir"));
+    CHECK_EQ(sungAt(verse, lineAt("5/1")), std::string("ich"));
+    CHECK_EQ(sungAt(verse, lineAt("5/2")), std::string("ich"));
+    CHECK_EQ(sungAt(verse, lineAt("5/3")), std::string("dir"));
     // A barline, and a line the score does not have.
-    CHECK(!verse.syllableAtLine(37));
+    CHECK(!verse.syllableAtLine(lineAt("4/1") - 1));
     CHECK(!verse.syllableAtLine(0));
     CHECK(!verse.syllableAtLine(10000));
 }
@@ -246,16 +260,16 @@ TEST_CASE(the_role_of_a_note_in_the_melisma_of_its_syllable) {
     HumdrumChorale chorale(FIXTURE_CHORALE("chor001"));
     const LyricsVerse& verse = *chorale.lyrics().verse(1);
     const auto syllables = syllablesOf(verse);
-    CHECK(syllables[0]->melismaRoleAtLine(20) == MelismaRole::None); // "Aus"
+    CHECK(syllables[0]->melismaRoleAtLine(lineAt("0/3")) == MelismaRole::None); // "Aus"
     const LyricsSyllable& her = *syllables[3];                       // "Her-" on the dotted b and the a
-    CHECK(her.melismaRoleAtLine(27) == MelismaRole::Initial);
-    CHECK(her.melismaRoleAtLine(28) == MelismaRole::Initial); // the bass moves under the first note
-    CHECK(her.melismaRoleAtLine(29) == MelismaRole::Terminal);
+    CHECK(her.melismaRoleAtLine(lineAt("2/1")) == MelismaRole::Initial);
+    CHECK(her.melismaRoleAtLine(lineAt("2/2")) == MelismaRole::Initial); // the bass moves under the first note
+    CHECK(her.melismaRoleAtLine(lineAt("2/2+1/2")) == MelismaRole::Terminal);
     const LyricsSyllable& grun = *syllables[5]; // "Grun-" over three notes
-    CHECK(grun.melismaRoleAtLine(32) == MelismaRole::Initial);
-    CHECK(grun.melismaRoleAtLine(34) == MelismaRole::Initial);
-    CHECK(grun.melismaRoleAtLine(35) == MelismaRole::Medial);
-    CHECK(grun.melismaRoleAtLine(36) == MelismaRole::Terminal);
+    CHECK(grun.melismaRoleAtLine(lineAt("3/1")) == MelismaRole::Initial);
+    CHECK(grun.melismaRoleAtLine(lineAt("3/2")) == MelismaRole::Initial);
+    CHECK(grun.melismaRoleAtLine(lineAt("3/2+1/2")) == MelismaRole::Medial);
+    CHECK(grun.melismaRoleAtLine(lineAt("3/3")) == MelismaRole::Terminal);
     CHECK_EQ(std::string(choralesearch::melismaRoleName(MelismaRole::None)), std::string("none"));
     CHECK_EQ(std::string(choralesearch::melismaRoleName(MelismaRole::Initial)), std::string("initial"));
     CHECK_EQ(std::string(choralesearch::melismaRoleName(MelismaRole::Medial)), std::string("medial"));
