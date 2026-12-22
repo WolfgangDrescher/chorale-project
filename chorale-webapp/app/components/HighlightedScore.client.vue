@@ -395,12 +395,22 @@ function updateMarkerWidth() {
     }
 }
 
+// Verovio lays the score out again for the other view, which is scrolled like a loaded score then.
+let scrollsAfterRedraw = false;
+watch(() => props.horizontal, () => {
+    scrollsAfterRedraw = true;
+});
+
 async function redrawMarkers() {
     scoreKey.value = Date.now();
     await nextTick();
     updateMarkerWidth();
     updateStickySystemStart();
     updateContinuation();
+    if (scrollsAfterRedraw) {
+        scrollsAfterRedraw = false;
+        onScoreIsReady();
+    }
 }
 
 // The markers are measured on screen, so an animation that moves or scales the score, like a modal
@@ -425,14 +435,6 @@ function setupMutationObserver() {
     }
 }
 
-watch(() => props.horizontal, async () => {
-    scoreKey.value = Date.now();
-    await nextTick();
-    setupMutationObserver();
-    updateStickySystemStart();
-    updateContinuation();
-});
-
 watch(() => props.scoreData, (data) => {
     if (data) setScore(data, scoreFilters.value);
 });
@@ -448,7 +450,7 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="relative" :class="[horizontal && 'overflow-x-auto', clickableNotes && '[&_g.note]:cursor-pointer [&_g.rest]:cursor-pointer [&_g.mRest]:cursor-pointer']" ref="wrapperElem" :key="horizontal ? 'horizontal' : 'vertical'" @click="onClick" @scroll.passive="onScroll(); updateContinuation()">
+    <div class="relative" :class="[horizontal && 'overflow-x-auto', clickableNotes && '[&_g.note]:cursor-pointer [&_g.rest]:cursor-pointer [&_g.mRest]:cursor-pointer']" ref="wrapperElem" @click="onClick" @scroll.passive="onScroll(); updateContinuation()">
         <div class="relative" :class="horizontal && 'w-max min-w-full'" :style="{ paddingBottom: bottomLabelSpace }">
             <div v-if="horizontal" class="sticky left-0 z-40 h-0" :style="{ width: stickySystemStartStyle.width }">
                 <div ref="stickySystemStartElem" class="overflow-hidden transition-opacity duration-150" :class="!stickySystemStartVisible && 'opacity-0'" :style="stickySystemStartStyle" />
