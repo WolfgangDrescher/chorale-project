@@ -259,19 +259,16 @@ function addVoiceFermatas(mei, humdrum) {
     return mei;
 }
 
-// MEI as MuseScore reads it: MEI Basic 5.1. Verovio writes its own development version (and has
-// no option to name another one), so the version is named here; the notation itself is the same.
-// MuseScore does not take what Verovio writes in the places it looks at, so
+// MEI as MuseScore reads it: MEI Basic 5.1, the released schema and not the development version
+// Verovio writes otherwise. MuseScore does not take what Verovio writes in the places it looks at, so
 // - the brace or bracket of a staff group moves from the attribute staffGrp@symbol to the
 //   <grpSym> element of MEI 5, and into a staff group of its own: MuseScore reads the brackets
 //   of the staff groups inside the outermost one, and not the one of the outermost itself,
 // - the composer is added to the title statement, where Verovio only has it in the sources,
 // - the page header (title and composer as <rend> text) is left out, MuseScore cannot convert it.
 export function exportChoraleMei(toolkit) {
-    let mei = toolkit.getMEI({ basic: true })
-        .replace(/<pgHead\b[\s\S]*?<\/pgHead>\s*/g, '')
-        .replace('meiversion="6.0-dev+basic"', 'meiversion="5.1+basic"')
-        .replaceAll('/schema/dev/mei-basic.rng', '/schema/5.1/mei-basic.rng');
+    toolkit.setOptions({ outputReleaseSchema: true });
+    let mei = toolkit.getMEI({ basic: true }).replace(/<pgHead\b[\s\S]*?<\/pgHead>\s*/g, '');
 
     mei = mei.replace(/<staffGrp\b([^>]*?)\ssymbol="(\w+)"([^>]*)>([\s\S]*?)<\/staffGrp>/g, (match, before, symbol, after, content) => {
         const ids = [...content.matchAll(/<staffDef\b[^>]*?\sxml:id="([^"]+)"/g)].map(([, id]) => id);
