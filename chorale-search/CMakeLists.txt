@@ -9,6 +9,12 @@ endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# A tool uses a fraction of humlib. Without the rest it is a third of its size.
+if(CMAKE_BUILD_TYPE STREQUAL "Release" AND UNIX AND NOT APPLE)
+    add_compile_options(-ffunction-sections -fdata-sections)
+    add_link_options(-Wl,--gc-sections)
+endif()
+
 # With ccache a source is compiled again if its content changed, not just its date.
 find_program(CCACHE ccache)
 if(CCACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
