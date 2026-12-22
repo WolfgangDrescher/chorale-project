@@ -165,7 +165,7 @@ kern: build
 		--modulations $(MODULATIONS) \
 		--lyrics $(LYRICS) \
 		$(CHORALES)
-	$(CHORALE_INFO) --positions-dir positions/bach-370-chorales $(CHORALES:%=kern/bach-370-chorales/%.krn)
+	$(CHORALE_INFO) --positions-dir positions/bach-370-chorales --source-kern-dir $(SOURCE_KERN) $(CHORALES:%=kern/bach-370-chorales/%.krn)
 
 corpus: build
 	$(CHORALE_GENERATE) $(SOURCE_KERN) corpus/bach-370-chorales \
@@ -179,7 +179,7 @@ kern/.generated: $(CHORALE_INPUTS)
 	$(CHORALE_GENERATE) $(SOURCE_KERN) kern/bach-370-chorales \
 		--modulations $(MODULATIONS) \
 		--lyrics $(LYRICS)
-	$(CHORALE_INFO) --positions-dir positions/bach-370-chorales kern/bach-370-chorales
+	$(CHORALE_INFO) --positions-dir positions/bach-370-chorales --source-kern-dir $(SOURCE_KERN) kern/bach-370-chorales
 	@touch $@
 
 corpus/.generated: $(CHORALE_INPUTS)

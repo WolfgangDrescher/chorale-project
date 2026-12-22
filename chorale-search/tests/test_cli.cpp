@@ -10,8 +10,8 @@
 
 #include <nlohmann/json.hpp>
 
-// End-to-end smoke test: does the actual compiled `chorale-search` binary
-// work when invoked the way a real user would invoke it? This is
+// End-to-end smoke test: do the actual compiled `chorale-search` and `chorale-info`
+// binaries work when invoked the way a real user would invoke them? This is
 // deliberately a handful of cases, not exhaustive coverage -- the search
 // engine's own correctness across many use cases belongs in
 // test_attributematcher.cpp / test_corpussearch.cpp, which check results
@@ -36,8 +36,8 @@ std::string shellQuote(const std::string& s) {
 }
 
 // `inputLines` go to stdin, one per line.
-ProcessResult runCli(const std::vector<std::string>& args, const std::vector<std::string>& inputLines = {}) {
-    std::string cmd = shellQuote(CHORALE_SEARCH_BINARY);
+ProcessResult runBinary(const std::string& binary, const std::vector<std::string>& args, const std::vector<std::string>& inputLines = {}) {
+    std::string cmd = shellQuote(binary);
     for (const auto& arg : args) cmd += " " + shellQuote(arg);
     cmd += " 2>/dev/null";
     if (!inputLines.empty()) {
@@ -54,6 +54,10 @@ ProcessResult runCli(const std::vector<std::string>& args, const std::vector<std
     int status = pclose(pipe);
     result.exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
     return result;
+}
+
+ProcessResult runCli(const std::vector<std::string>& args, const std::vector<std::string>& inputLines = {}) {
+    return runBinary(CHORALE_SEARCH_BINARY, args, inputLines);
 }
 
 std::string writeTempQueryFile(const std::string& jsonText) {
@@ -319,6 +323,30 @@ TEST_CASE(cli_serve_reports_progress_before_the_answer_where_asked) {
 TEST_CASE(cli_serve_with_a_query_is_rejected) {
     auto result = runCli({fixturesDir(), "--serve", "--query", R"({"feature":"kern","pattern":[{"kern":"*"}]})"});
     CHECK_EQ(result.exitCode, 2);
+}
+
+TEST_CASE(info_positions_state_the_key_of_the_cantus_firmus_of_the_score_and_of_its_source) {
+    const std::filesystem::path sourceDir = minitest::tempFile("source");
+    const std::filesystem::path generatedDir = minitest::tempFile("generated");
+    const std::filesystem::path positionsDir = minitest::tempFile("positions");
+    std::filesystem::create_directories(sourceDir);
+    std::filesystem::create_directories(generatedDir);
+    std::ofstream(sourceDir / "chor001.krn") << "**kern\n*k[]\n*a:\n=1\n4a\n*-\n";
+    std::ofstream(generatedDir / "chor001.krn") << "**kern\n*k[]\n*e:phr\n*a:\n=1\n4a\n*-\n";
+
+    const ProcessResult result = runBinary(CHORALE_INFO_BINARY, {
+        "--positions-dir", positionsDir.string(), "--source-kern-dir", sourceDir.string(), generatedDir.string(),
+    });
+    REQUIRE(result.exitCode == 0);
+
+    std::ifstream file(positionsDir / "chor001.json");
+    REQUIRE(file.is_open());
+    const nlohmann::json positions = nlohmann::json::parse(file);
+    CHECK_EQ(positions["positions"]["6"].get<std::string>(), std::string("1/1"));
+    CHECK_EQ(positions["cantusFirmus"]["key"].get<std::string>(), std::string("e"));
+    CHECK_EQ(positions["cantusFirmus"]["mode"].get<std::string>(), std::string("phrygian"));
+    CHECK_EQ(positions["sourceCantusFirmus"]["key"].get<std::string>(), std::string("a"));
+    CHECK_EQ(positions["sourceCantusFirmus"]["mode"].get<std::string>(), std::string("minor"));
 }
 
 TEST_MAIN()

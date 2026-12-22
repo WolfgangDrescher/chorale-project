@@ -38,6 +38,10 @@ void printUsage(const char* argv0) {
         "    --positions-dir DIR   write DIR/<id>.json per score, with the position (\"measure/beat\")\n"
         "                          of every data line and of every key change and the first line\n"
         "                          of every phrase, and print nothing\n"
+        "    --source-kern-dir DIR\n"
+        "                          with --positions-dir: state the key of the cantus firmus of\n"
+        "                          the unmodified source DIR/<id>.krn too, which an annotation\n"
+        "                          may have replaced\n"
         "    --help, -h            show this help\n"
         "\n"
         "Exit codes:\n"
@@ -98,7 +102,14 @@ nlohmann::json phraseStartsToJson(hum::HumdrumFile& infile, const std::vector<hu
     return lines;
 }
 
-nlohmann::json positionsToJson(const HumdrumChorale& chorale, hum::HumdrumFile& infile) {
+std::optional<choralesearch::KeyContext> sourceCantusFirmus(const std::optional<fs::path>& sourceKernDir, const std::string& choraleId) {
+    if (!sourceKernDir) return std::nullopt;
+    const fs::path source = *sourceKernDir / (choraleId + ".krn");
+    if (!fs::exists(source)) return std::nullopt;
+    return HumdrumChorale(source.string(), false).collectInfo().cantusFirmus;
+}
+
+nlohmann::json positionsToJson(const HumdrumChorale& chorale, hum::HumdrumFile& infile, const std::optional<fs::path>& sourceKernDir) {
     const ChoraleInfo info = chorale.collectInfo();
     nlohmann::json j = {{"positions", nlohmann::json::object()}, {"modulations", nlohmann::json::array()}};
     std::map<int, std::string> positionOfLine;
@@ -111,6 +122,8 @@ nlohmann::json positionsToJson(const HumdrumChorale& chorale, hum::HumdrumFile& 
         modulation["position"] = positionOfLine[change.line];
         j["modulations"].push_back(modulation);
     }
+    if (info.cantusFirmus) j["cantusFirmus"] = keyToJson(*info.cantusFirmus);
+    if (const auto source = sourceCantusFirmus(sourceKernDir, chorale.id())) j["sourceCantusFirmus"] = keyToJson(*source);
     j["phrases"] = phraseStartsToJson(infile, chorale.phraseEndings());
     return j;
 }
@@ -139,13 +152,13 @@ void printInfos(const std::vector<fs::path>& files) {
     std::cout << infos.dump(1, '\t') << '\n';
 }
 
-void writePositions(const std::vector<fs::path>& files, const fs::path& dir) {
+void writePositions(const std::vector<fs::path>& files, const fs::path& dir, const std::optional<fs::path>& sourceKernDir) {
     fs::create_directories(dir);
     for (const fs::path& file : files) {
         hum::HumdrumFile infile;
         if (!infile.read(file.string())) throw std::runtime_error("could not read " + file.string());
         const HumdrumChorale chorale(file.string(), false);
-        std::ofstream(dir / (chorale.id() + ".json")) << positionsToJson(chorale, infile).dump(1, '\t') << '\n';
+        std::ofstream(dir / (chorale.id() + ".json")) << positionsToJson(chorale, infile, sourceKernDir).dump(1, '\t') << '\n';
     }
 }
 
@@ -154,10 +167,12 @@ void writePositions(const std::vector<fs::path>& files, const fs::path& dir) {
 int main(int argc, char** argv) {
     std::vector<std::string> inputs;
     std::optional<fs::path> positionsDir;
+    std::optional<fs::path> sourceKernDir;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--help" || arg == "-h") { printUsage(argv[0]); return 0; }
         if (arg == "--positions-dir" && i + 1 < argc) { positionsDir = argv[++i]; continue; }
+        if (arg == "--source-kern-dir" && i + 1 < argc) { sourceKernDir = argv[++i]; continue; }
         if (!arg.empty() && arg[0] == '-') {
             std::cerr << "Unknown option: " << arg << "\n";
             printUsage(argv[0]);
@@ -172,7 +187,7 @@ int main(int argc, char** argv) {
 
     try {
         const std::vector<fs::path> files = findScores(inputs);
-        if (positionsDir) writePositions(files, *positionsDir);
+        if (positionsDir) writePositions(files, *positionsDir, sourceKernDir);
         else printInfos(files);
     } catch (const std::invalid_argument& e) {
         std::cerr << "Error: " << e.what() << "\n";
