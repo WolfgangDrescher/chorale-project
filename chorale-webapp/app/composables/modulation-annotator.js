@@ -289,9 +289,10 @@ export function useModulationAnnotator(choraleId, player, active, saves = false)
         annotator.status = 'saving';
         annotator.error = null;
         try {
-            const { warnings, ...score } = await $fetch(`/api/dev/modulations/${choraleId}`, { method: 'PUT', body: { modulations: annotations.value } });
+            const sent = annotations.value;
+            const { warnings, ...score } = await $fetch(`/api/dev/modulations/${choraleId}`, { method: 'PUT', body: { modulations: sent } });
             annotator.warnings = warnings;
-            saved.value = JSON.stringify(annotations.value);
+            saved.value = JSON.stringify(sent);
             annotator.status = 'saved';
             clearSavedSoon();
             showGenerated(score);
@@ -305,8 +306,9 @@ export function useModulationAnnotator(choraleId, player, active, saves = false)
     const saved = ref(null);
 
     const saveSoon = useDebounceFn(save, 800);
-    watch(() => JSON.stringify(annotations.value), (now) => {
-        if (annotator.saves && saved.value !== null && now !== saved.value) saveSoon();
+    // Also once a save is through, for what changed while it ran.
+    watch(() => [JSON.stringify(annotations.value), saved.value], ([now, lastSaved]) => {
+        if (annotator.saves && lastSaved !== null && now !== lastSaved) saveSoon();
     });
 
     const takesKeys = () => annotator.active && document.activeElement === document.body;

@@ -189,8 +189,9 @@ export function useDiminutionAnnotator(choraleId, { needed, active, saves = fals
     const saved = ref(null);
 
     const saveSoon = useDebounceFn(save, 800);
-    watch(() => JSON.stringify(annotations.value), (now) => {
-        if (annotator.saves && saved.value !== null && now !== saved.value) saveSoon();
+    // Also once a save is through, for what changed while it ran.
+    watch(() => [JSON.stringify(annotations.value), saved.value], ([now, lastSaved]) => {
+        if (annotator.saves && lastSaved !== null && now !== lastSaved) saveSoon();
     });
 
     return annotator;
