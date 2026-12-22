@@ -1,12 +1,13 @@
 <script setup>
-// The entries of a useModulationAnnotator as chips, the state of the last save and the keys. A
-// click on a chip hands the focus back, so the keys keep working.
+// The key of the cantus firmus and the entries of a useModulationAnnotator as chips, the state of
+// the last save and the keys. A click on a chip hands the focus back, so the keys keep working.
 const props = defineProps({
     annotator: { type: Object, required: true },
 });
 
 // The field of the key, in the chip it is open in: a list, as refs in a v-for are.
 const inputs = useTemplateRef('input');
+const cantusFirmusInput = useTemplateRef('cantusFirmusInput');
 
 // Modifiers are alternatives to each other, the keys are pressed with one of them.
 const KEY_GROUPS = [
@@ -35,11 +36,48 @@ watch(() => props.annotator.input === null, async (closed) => {
     input?.focus();
     input?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 });
+
+watch(() => props.annotator.cantusFirmusInput === null, async (closed) => {
+    if (closed) return;
+    await nextTick();
+    cantusFirmusInput.value?.inputRef?.focus();
+});
 </script>
 
 <template>
     <div class="flex flex-col gap-1">
         <div class="flex items-center gap-3 text-xs">
+            <UFieldGroup size="xs" class="shrink-0">
+                <UButton color="neutral" variant="subtle" :label="$t('keyColorsCantusFirmus')" @click="annotator.goToStart(); $event.currentTarget.blur()" />
+                <UInput
+                    v-if="annotator.cantusFirmusInput !== null"
+                    ref="cantusFirmusInput"
+                    v-model="annotator.cantusFirmusInput"
+                    class="w-16"
+                    :placeholder="annotator.sourceCantusFirmusKey ?? $t('key')"
+                    @keydown.enter.prevent="annotator.commitCantusFirmusInput()"
+                    @keydown.esc.prevent="annotator.closeCantusFirmusInput()"
+                    @blur="annotator.commitCantusFirmusInput()"
+                />
+                <UButton
+                    v-else
+                    :color="annotator.annotatedCantusFirmusKey ? 'success' : 'neutral'"
+                    :variant="annotator.annotatedCantusFirmusKey ? 'subtle' : 'outline'"
+                    class="min-w-7 justify-center"
+                    :class="annotator.annotatedCantusFirmusKey ? 'font-semibold' : 'text-muted'"
+                    @click="annotator.openCantusFirmusInput(); $event.currentTarget.blur()"
+                >
+                    {{ annotator.annotatedCantusFirmusKey ?? annotator.sourceCantusFirmusKey ?? '…' }}
+                    <UIcon
+                        v-if="annotator.annotatedCantusFirmusKey"
+                        name="lucide:x"
+                        class="size-3 opacity-60 hover:opacity-100"
+                        :aria-label="$t('annotatorResetCantusFirmusKey')"
+                        @click.stop="annotator.resetCantusFirmusKey()"
+                    />
+                </UButton>
+            </UFieldGroup>
+            <USeparator orientation="vertical" class="h-5" />
             <div class="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none]">
                 <UTooltip
                     v-for="entry in annotator.entries"
@@ -109,6 +147,7 @@ watch(() => props.annotator.input === null, async (closed) => {
                                 </div>
                             </template>
                             <p class="mt-1.5 border-t border-default px-3 pt-2 pb-1 text-xs text-muted">{{ $t('annotatorKeyNames') }}</p>
+                            <p class="px-3 pb-1 text-xs text-muted">{{ $t('annotatorCantusFirmusKeyHint') }}</p>
                         </div>
                     </template>
                 </UPopover>

@@ -34,8 +34,9 @@ function parseLine(line) {
     return { text: line, position: line.match(/\/\/\s*\["([^"]+)"/)?.[1] };
 }
 
-// "5/2+1/2" as a number that sorts the positions in the order of the score.
+// "5/2+1/2" as a number that sorts the positions in the order of the score, "cf" before them.
 function sortKeyOf(position) {
+    if (position === CANTUS_FIRMUS_POSITION) return -1;
     const [measure, beat] = position.split(/\/(.*)/);
     const [whole, part = '0/1'] = beat.split('+');
     const [numerator, denominator] = part.split('/').map(Number);

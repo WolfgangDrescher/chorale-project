@@ -2,9 +2,17 @@ import { onKeyStroke, useDebounceFn, useTimeoutFn } from '@vueuse/core';
 
 export const REPOSITORY_URL = 'https://github.com/WolfgangDrescher/chorale-project';
 
-// A key as the annotations write it ("G", "e", "B-", "g:dor"), or "?" for an undefined one.
-const KEY_PATTERN = /^(\?|[A-Ga-g][#-]*(:(ion|dor|phr|lyd|mix|aeo|loc))?)$/;
 const MODE_LABELS = { dorian: 'dor', phrygian: 'phr', lydian: 'lyd', mixolydian: 'mix', locrian: 'loc' };
+
+// A key of the score as the annotations write it: "g:dor".
+function toAnnotationKey({ key, mode }) {
+    return MODE_LABELS[mode] ? `${key}:${MODE_LABELS[mode]}` : key;
+}
+
+// The English names: B for H.
+function normalizeKeyInput(input) {
+    return (input?.trim() ?? '').replace(/^h/, 'b').replace(/^H/, 'B');
+}
 
 // The entries as line markers of a HighlightedScore, labeled with their key.
 export function modulationMarkers(modulations) {
@@ -29,6 +37,13 @@ export function useModulationAnnotator(choraleId, player, active, saves = false)
         // The key being typed and the line of the entry it is for, null while the entry is closed.
         input: null,
         inputLine: null,
+        // The key of the cantus firmus of the score as generated last, null like the modulations.
+        cantusFirmus: null,
+        // null while the key of the source holds.
+        annotatedCantusFirmusKey: null,
+        sourceCantusFirmusKey: null,
+        // The key being typed for it, null while its field is closed.
+        cantusFirmusInput: null,
         // null, 'saving', 'saved' or 'failed'.
         status: null,
         error: null,
@@ -53,9 +68,14 @@ export function useModulationAnnotator(choraleId, player, active, saves = false)
         openInput,
         commitInput,
         closeInput,
+        openCantusFirmusInput,
+        commitCantusFirmusInput,
+        closeCantusFirmusInput,
+        resetCantusFirmusKey,
         resume,
         remove,
         goTo,
+        goToStart,
         positionOf,
         isAmbiguous,
     });
@@ -79,24 +99,30 @@ export function useModulationAnnotator(choraleId, player, active, saves = false)
         firstLine = positions.keys().next().value ?? null;
         phraseStarts = score.phrases;
         annotator.modulations = score.modulations;
+        annotator.cantusFirmus = score.cantusFirmus ?? null;
+        const cantusFirmusKey = score.cantusFirmus ? toAnnotationKey(score.cantusFirmus) : null;
+        annotator.sourceCantusFirmusKey = score.sourceCantusFirmus ? toAnnotationKey(score.sourceCantusFirmus) : null;
+        annotator.annotatedCantusFirmusKey = cantusFirmusKey !== annotator.sourceCantusFirmusKey ? cantusFirmusKey : null;
         return annotator.modulations;
     }
 
     // The key changes of a score generated anew, moved by their positions to the lines of the
     // page, whose score has its key designations elsewhere.
-    function showGenerated(modulations) {
+    function showGenerated({ modulations, cantusFirmus }) {
         annotator.modulations = modulations
             .map((modulation) => ({ ...modulation, line: lines.get(modulation.position) }))
             .filter(({ line }) => line !== undefined);
+        annotator.cantusFirmus = cantusFirmus ?? null;
     }
 
     watch(() => annotator.active, async (active) => {
         if (!active) {
             closeInput();
+            closeCantusFirmusInput();
             return;
         }
         if (!positions) {
-            annotator.entries = (await loadScore()).map(({ line, key, mode }) => ({ line, key: MODE_LABELS[mode] ? `${key}:${MODE_LABELS[mode]}` : key }));
+            annotator.entries = (await loadScore()).map((modulation) => ({ line: modulation.line, key: toAnnotationKey(modulation) }));
             saved.value = JSON.stringify(annotations.value);
         }
         // Frames the sonority at the position, so the keys have a place to act on.
@@ -142,9 +168,8 @@ export function useModulationAnnotator(choraleId, player, active, saves = false)
     }
 
     function commitInput() {
-        // The English names: B for H.
-        const key = (annotator.input?.trim() ?? '').replace(/^h/, 'b').replace(/^H/, 'B');
-        if (KEY_PATTERN.test(key)) {
+        const key = normalizeKeyInput(annotator.input);
+        if (MODULATION_KEY_PATTERN.test(key)) {
             setEntry(annotator.inputLine, key);
             markedForInput = false;
         }
@@ -165,6 +190,28 @@ export function useModulationAnnotator(choraleId, player, active, saves = false)
         markedForInput = false;
     }
 
+    function openCantusFirmusInput() {
+        if (player.isPlaying) player.pause();
+        annotator.cantusFirmusInput = annotator.annotatedCantusFirmusKey ?? '';
+    }
+
+    // An empty field, or the key of the source, takes the annotation away.
+    function commitCantusFirmusInput() {
+        if (annotator.cantusFirmusInput === null) return;
+        const key = normalizeKeyInput(annotator.cantusFirmusInput);
+        if (!key || key === annotator.sourceCantusFirmusKey) annotator.annotatedCantusFirmusKey = null;
+        else if (key !== '?' && MODULATION_KEY_PATTERN.test(key)) annotator.annotatedCantusFirmusKey = key;
+        closeCantusFirmusInput();
+    }
+
+    function resetCantusFirmusKey() {
+        annotator.annotatedCantusFirmusKey = null;
+    }
+
+    function closeCantusFirmusInput() {
+        annotator.cantusFirmusInput = null;
+    }
+
     function remove(line) {
         annotator.entries = annotator.entries.filter((entry) => entry.line !== line);
     }
@@ -181,6 +228,10 @@ export function useModulationAnnotator(choraleId, player, active, saves = false)
 
     function goTo(entry) {
         player.goToLine(entry.line + lineShift.value);
+    }
+
+    function goToStart() {
+        if (firstLine) player.goToLine(firstLine + lineShift.value);
     }
 
     // Goes to the next (1) or the previous (-1) entry from the framed sonority on, around the ends.
@@ -222,10 +273,12 @@ export function useModulationAnnotator(choraleId, player, active, saves = false)
         }
     }
 
-    // The annotations as the file holds them: the entries with their positions.
-    const annotations = computed(() => annotator.entries
-        .map(({ line, key }) => [positionOf(line), key])
-        .filter(([position]) => position));
+    // The annotations as the file holds them: the key of the cantus firmus, if annotated, and
+    // the entries with their positions.
+    const annotations = computed(() => [
+        ...(annotator.annotatedCantusFirmusKey ? [[CANTUS_FIRMUS_POSITION, annotator.annotatedCantusFirmusKey]] : []),
+        ...annotator.entries.map(({ line, key }) => [positionOf(line), key]).filter(([position]) => position),
+    ]);
 
     // "Saved" shows for a moment only.
     const { start: clearSavedSoon } = useTimeoutFn(() => {
@@ -236,12 +289,12 @@ export function useModulationAnnotator(choraleId, player, active, saves = false)
         annotator.status = 'saving';
         annotator.error = null;
         try {
-            const { warnings, modulations } = await $fetch(`/api/dev/modulations/${choraleId}`, { method: 'PUT', body: { modulations: annotations.value } });
+            const { warnings, ...score } = await $fetch(`/api/dev/modulations/${choraleId}`, { method: 'PUT', body: { modulations: annotations.value } });
             annotator.warnings = warnings;
             saved.value = JSON.stringify(annotations.value);
             annotator.status = 'saved';
             clearSavedSoon();
-            showGenerated(modulations);
+            showGenerated(score);
         } catch (error) {
             annotator.status = 'failed';
             annotator.error = error.data?.message ?? error.message;

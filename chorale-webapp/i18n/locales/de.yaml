@@ -323,6 +323,8 @@ annotatorMoveEntry: Eintrag verschieben
 annotatorDeleteEntry: Eintrag löschen
 annotatorNextEntry: Nächster Eintrag
 annotatorPreviousEntry: Vorheriger Eintrag
+annotatorCantusFirmusKeyHint: "C.f. zeigt die Tonart des Cantus firmus, wie sie in der Quelle steht. Eine eigene Eingabe überschreibt sie."
+annotatorResetCantusFirmusKey: Tonart des Cantus firmus auf die der Quelle zurücksetzen
 downloadModulations: JSON herunterladen
 createGithubIssue: GitHub-Issue erstellen
 modulationsSaving: Speichern …

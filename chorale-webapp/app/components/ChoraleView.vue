@@ -127,7 +127,7 @@ const verovioOptions = computed(() => ({ ...scoreOptions.verovioOptions, ...CHOR
             v-model:annotating="annotating"
             :player="player"
             :modulations="annotator.modulations ?? modulations"
-            :cantus-firmus="chorale.cantusFirmus"
+            :cantus-firmus="annotator.cantusFirmus ?? chorale.cantusFirmus"
             :line-shift="lineShiftOf(scoreOptions.humdrumFilters)"
             :outdated="annotator.active && !annotator.saves && annotator.changed"
         />
