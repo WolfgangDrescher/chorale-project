@@ -304,6 +304,15 @@ TEST_CASE(collect_info_has_no_key_and_no_measures_where_the_score_states_none) {
     CHECK_EQ(info.phraseCount, std::size_t{0});
 }
 
+TEST_CASE(collect_info_has_no_starting_key_where_an_undefined_one_follows_the_cantus_firmus) {
+    std::istringstream score("**kern\n*F:\n*?:\n4c\n*F:\n4d\n*-\n");
+    choralesearch::ChoraleInfo info = HumdrumChorale(score, "undefined", false).collectInfo();
+    CHECK(!info.key.has_value());
+    CHECK(!info.mode.has_value());
+    REQUIRE(info.cantusFirmus.has_value());
+    CHECK_EQ(info.cantusFirmus->key, std::string("F"));
+}
+
 TEST_CASE(collect_info_reads_what_the_score_states_about_itself) {
     HumdrumChorale chorale(FIXTURE_CHORALE("chor001"));
     choralesearch::ChoraleInfo info = chorale.collectInfo();

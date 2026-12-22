@@ -228,6 +228,10 @@ ChoraleInfo HumdrumChorale::collectInfo() const {
             info.key = token->substr(1, colon - 1);
             info.mode = modeFromKeyDesignation(*info.key, token->substr(colon + 1));
             if (!info.cantusFirmus) info.cantusFirmus = KeyContext{.key = *info.key, .mode = *info.mode};
+        } else if (beforeFirstNote && token->isUndefinedKey()) {
+            // The key of the cantus firmus above it is not the key of the first note.
+            info.key.reset();
+            info.mode.reset();
         }
     }
 

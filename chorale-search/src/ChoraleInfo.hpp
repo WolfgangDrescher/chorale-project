@@ -46,8 +46,8 @@ struct ChoraleInfo {
     std::optional<std::string> key;
     std::optional<std::string> mode;
 
-    // The first key designation: the source's key of the cantus firmus, which may be a church mode above the
-    // annotated key of the first note. keyDeg is that in the first of keyChanges.
+    // The first key designation: the key of the cantus firmus as the source states it or as annotated, which
+    // may be another than the key of the first note. keyDeg is that in the first of keyChanges.
     std::optional<KeyContext> cantusFirmus;
 
     // Of key designations in a row only the last counts, e.g. *a: below the source's *e:phr. A key the score
