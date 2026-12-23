@@ -15,7 +15,7 @@ if(CCACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
     set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE}")
 endif()
 
-if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/humlib/min/humlib.h")
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/humlib/humlib.h")
     message(FATAL_ERROR "external/humlib is missing. Run: ./scripts/fetch-deps.sh")
 endif()
 
@@ -24,10 +24,10 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/json/single_include/nlohmann
 endif()
 
 add_library(humlib STATIC
-    external/humlib/min/humlib.cpp
-    external/humlib/min/pugixml.cpp
+    external/humlib/humlib.cpp
+    external/humlib/pugixml.cpp
 )
-target_include_directories(humlib SYSTEM PUBLIC external/humlib/min)
+target_include_directories(humlib SYSTEM PUBLIC external/humlib)
 target_compile_options(humlib PRIVATE -w)
 
 # A designated initializer leaves out the fields it doesn't need on purpose.

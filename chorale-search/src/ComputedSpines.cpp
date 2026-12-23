@@ -50,6 +50,8 @@ void addComputedSpines(hum::HumdrumFile& infile) {
     }
 
     hum::Tool_metweight metweightTool;
+    // A rest has a weight as a note has, so that the spine has the onsets of the voice.
+    metweightTool.process("--process-removes-this-argv --rests");
     metweightTool.run(infile);
     if (metweightTool.hasHumdrumText()) {
         infile.readString(metweightTool.getHumdrumText());

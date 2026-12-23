@@ -1,7 +1,7 @@
 {
     "humlib": {
-        "url": "https://codeload.github.com/WolfgangDrescher/humlib/tar.gz/cc16ff20b8fc59c4cf99499bc611e893e1a987de",
-        "keep": ["min"]
+        "url": "https://codeload.github.com/WolfgangDrescher/humlib/tar.gz/90f86881e2fb9bbabf004930566b044421c91e9e",
+        "keep": ["humlib.cpp", "humlib.h", "pugixml.cpp", "pugixml.hpp", "pugiconfig.hpp"]
     },
     "json": {
         "url": "https://codeload.github.com/nlohmann/json/tar.gz/refs/tags/v3.12.0",
